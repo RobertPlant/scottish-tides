@@ -4,7 +4,10 @@
 // base-port one, then
 //   - hw_time_min / lw_time_min = median time difference per event type, and
 //   - height = height_offset_m + height_scale * base, by least squares, with
-//     low waters fitted on their own into lw_height_scale / lw_height_offset_m.
+//     low waters fitted on their own into lw_height_scale / lw_height_offset_m. The two lines
+//     have to cross between the base port's highest low water and lowest high water, or the
+//     curve misses some turns' labels, so a fit that crosses outside is refitted through the
+//     nearest edge of that gap.
 // The app applies that to our gauge-fitted base port. Fitting tidetimes' Oban
 // straight against our Tobermory would also absorb the gap between our gauge
 // fit and UKHO's predictions (mean sea level epoch), dragging Oban onto UKHO's
@@ -24,9 +27,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { ymdAddDays, ymdInUk } from '../apps/mobile/lib/datetime';
+import { getDayRange, ukDayStartFromYmd, ukEndOfDay, ymdAddDays, ymdInUk } from '../apps/mobile/lib/datetime';
 import { STATIONS } from '../apps/mobile/lib/stations';
-import { getHeightMap } from '../apps/mobile/lib/tides';
+import { getHeightMap, getMapCrossing, getTurnGap } from '../apps/mobile/lib/tides';
 import { mean, median, nearestSameType, type RefEvent, reference, SLUGS } from './tidetimes';
 
 type Line = { scale: number; offset: number };
@@ -35,6 +38,8 @@ type Pair = { base: number; ref: number };
 // Matches further than this from the current shift are a different turn of the tide (or a
 // double high water), not a calibration signal.
 const OUTLIER_MIN = 40;
+// How far inside the base port's turn gap a refitted crossing goes, so rounding to 3 places can't push it out.
+const CROSSING_MARGIN_M = 0.05;
 
 // Least squares for ref = offset + scale * base.
 const fitLine = (pairs: Pair[]): Line => {
@@ -45,6 +50,50 @@ const fitLine = (pairs: Pair[]): Line => {
   const scale = covariance / variance;
 
   return { scale, offset: meanRef - scale * meanBase };
+};
+
+// Least squares for both lines at once, made to meet at base height `crossing`:
+// ref = level + scale * (base - crossing), a scale per event type and one shared level.
+const fitLinesThrough = (highPairs: Pair[], lowPairs: Pair[], crossing: number): { hw: Line; lw: Line } => {
+  const sum = (pairs: Pair[]) =>
+    pairs.reduce(
+      (acc, pair) => {
+        const x = pair.base - crossing;
+        return { n: acc.n + 1, x: acc.x + x, xx: acc.xx + x * x, r: acc.r + pair.ref, xr: acc.xr + x * pair.ref };
+      },
+      { n: 0, x: 0, xx: 0, r: 0, xr: 0 },
+    );
+  const high = sum(highPairs);
+  const low = sum(lowPairs);
+  const level =
+    (high.r + low.r - (high.x * high.xr) / high.xx - (low.x * low.xr) / low.xx) /
+    (high.n + low.n - high.x ** 2 / high.xx - low.x ** 2 / low.xx);
+  const toLine = (sums: typeof high): Line => {
+    const scale = (sums.xr - level * sums.x) / sums.xx;
+    return { scale, offset: level - scale * crossing };
+  };
+
+  return { hw: toLine(high), lw: toLine(low) };
+};
+
+// The free fit, or one through the nearest edge of the base port's turn gap if it crosses outside it.
+const fitHeightMaps = (
+  highPairs: Pair[],
+  lowPairs: Pair[],
+  gap: { maxLow: number; minHigh: number },
+): { hw: Line; lw: Line; pinnedAt?: number } => {
+  const hw = fitLine(highPairs);
+  const lw = fitLine(lowPairs);
+  const crossing = getMapCrossing(hw, lw);
+  const low = gap.maxLow + CROSSING_MARGIN_M;
+  const high = gap.minHigh - CROSSING_MARGIN_M;
+  const isInGap = crossing === undefined || (crossing > low && crossing < high);
+  if (isInGap) {
+    return { hw, lw };
+  }
+
+  const pinnedAt = Math.min(Math.max(crossing, low), high);
+  return { ...fitLinesThrough(highPairs, lowPairs, pinnedAt), pinnedAt };
 };
 
 const sumAbsError = (pairs: Pair[], line: Line) =>
@@ -102,8 +151,9 @@ async function main() {
 
   const highPairs = pairs.filter(pair => pair.type === 'high');
   const lowPairs = pairs.filter(pair => pair.type === 'low');
-  const hwFit = fitLine(highPairs);
-  const lwFit = fitLine(lowPairs);
+  const { minYmd, maxYmd } = getDayRange(ymdInUk(new Date()));
+  const gap = getTurnGap(station.data, ukDayStartFromYmd(minYmd), ukEndOfDay(ukDayStartFromYmd(maxYmd)));
+  const { hw: hwFit, lw: lwFit, pinnedAt } = fitHeightMaps(highPairs, lowPairs, gap);
   const n = pairs.length;
   const heightErr = (hw: Line, lw: Line) => (sumAbsError(highPairs, hw) + sumAbsError(lowPairs, lw)) / n;
   const timeErr = (xs: number[], m: number) => xs.reduce((a, x) => a + Math.abs(x - m), 0) / xs.length;
@@ -121,6 +171,12 @@ async function main() {
   console.log(
     `${station.name} from ${station.shift.based_on}, ${used.length} days ${used[0]} to ${used.at(-1)}: ${high.length} HW + ${low.length} LW matched, ${dropped} dropped (>${OUTLIER_MIN} min or unmatched)\n`,
   );
+  if (pinnedAt !== undefined) {
+    const free = getMapCrossing(fitLine(highPairs), fitLine(lowPairs))?.toFixed(3);
+    console.log(
+      `HW and LW maps crossed at ${free} m, outside ${station.shift.based_on}'s turns (${gap.maxLow.toFixed(3)} to ${gap.minHigh.toFixed(3)} m): refitted through ${pinnedAt.toFixed(3)} m\n`,
+    );
+  }
   console.log('                  current     fit');
   console.log(`hw_time_min   ${String(cur.hw_time_min).padStart(10)}${String(fit.hw_time_min).padStart(8)}`);
   console.log(`lw_time_min   ${String(cur.lw_time_min).padStart(10)}${String(fit.lw_time_min).padStart(8)}`);

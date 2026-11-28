@@ -64,6 +64,22 @@ export const shiftEventHeight = (height: number, shift: Shift, type: TideEventTy
 };
 
 /**
+ * The base-port height where a high and a low water height map meet.
+ * Undefined for parallel maps, a single map included, which never meet.
+ */
+export const getMapCrossing = (
+  high: { scale: number; offset: number },
+  low: { scale: number; offset: number },
+): number | undefined => {
+  const slopeGap = high.scale - low.scale;
+  if (slopeGap === 0) {
+    return undefined;
+  }
+
+  return (low.offset - high.offset) / slopeGap;
+};
+
+/**
  * A base-port curve height as the secondary port sees it. Above where the high and low water maps
  * cross it takes the high water one and below it the low water one, so the curve stays continuous.
  */
