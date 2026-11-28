@@ -10,6 +10,7 @@ import { applyShift, type Shift, type StationData, Tide, type TideEvent } from '
 export {
   Tide,
   getHeightMap,
+  getMapCrossing,
   shiftHeight,
   type Shift,
   type StationData,
@@ -111,6 +112,18 @@ export function predictExtrema(
   // a long stand can leave the window one turn only, so prune it alone to keep a range
   return pruneMinorExtrema(shifted.filter(isInWindow), minProminenceM);
 }
+
+/**
+ * The gap between a port's highest low water and its lowest high water over [from, to].
+ * A secondary port's two height maps have to cross inside it, or the curve misses a turn's label.
+ */
+export const getTurnGap = (data: StationData, from: Date, to: Date): { maxLow: number; minHigh: number } => {
+  const events = predictExtrema(data, from, to);
+  const lows = events.filter(event => event.type === 'low').map(event => event.height);
+  const highs = events.filter(event => event.type === 'high').map(event => event.height);
+
+  return { maxLow: Math.max(...lows), minHigh: Math.min(...highs) };
+};
 
 function hasBothKinds(events: TideEvent[]): boolean {
   return events.some(e => e.type === 'high') && events.some(e => e.type === 'low');
