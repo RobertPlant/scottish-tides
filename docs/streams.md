@@ -16,13 +16,13 @@ Every race in `lib/streams.ts` → `RACES` is a "gate", a strait or sound
    the day's spring/neap fraction (`classifyTide`).
 
 So a gate needs: a reference station, slack offsets, flood/ebb sense, and a
-**published** spring/neap peak rate (common knowledge — Pentland ~12 kn,
+**published** spring/neap peak rate (common knowledge — Pentland ~9 kn,
 Corryvreckan ~8.5 kn — *not* Admiralty's tables).
 
 The slack offsets are **calibrated from published figures** (sailing/kayak
 sources, not the Admiralty atlas), and match to ~5–15 min where checkable, e.g.:
 Corryvreckan W-going begins HW Oban +4:10 / E-going −2:10; Pentland W-going HW
-**Aberdeen** −1:05 / E-going +5:00; Dorus Mòr slack ~1½ h before HW/LW Oban.
+**Aberdeen** −1:05 / E-going +5:00; Dorus Mòr slack ~2¼ h before HW/LW Oban.
 The flood/ebb *magnitudes* are still modelled symmetric (the timing is the part
 that's calibrated).
 
