@@ -6,7 +6,7 @@
 // are "good" (that depends on your trip); see the note at the foot.
 
 import { useRouter } from 'expo-router';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type Dispatch, type ReactNode, type SetStateAction, useMemo, useState } from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -24,12 +24,12 @@ import type { Station } from '@/lib/stations';
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const COLS = 31; // widest month; short months trail blank so rows stay aligned
 
-export function TripPlanner({ station, header }: { station: Station; header?: ReactNode }) {
+type Palette = ReturnType<typeof usePalette>;
+
+export const TripPlanner = ({ station, header }: { station: Station; header?: ReactNode }) => {
   const sidePadding = useSidePadding();
   const palette = usePalette();
   const scheme: Scheme = useColorScheme();
-  const router = useRouter();
-
   // Which year is "this year", and which cell is today, are clock facts the
   // static export doesn't have - see use-hydrated.ts. The heatmap (and its 365
   // harmonic solves) therefore waits for the client.
@@ -40,34 +40,7 @@ export function TripPlanner({ station, header }: { station: Station; header?: Re
   // yesterday. Same rule as use-day-nav.
   const todayYmd = ymdInUk(useNow());
   const nowY = Number(todayYmd.slice(0, 4));
-
   const [year, setYear] = useState(nowY);
-  // 365 harmonic extrema solves: ~130 ms on a desktop, so plausibly several
-  // times that under Hermes on a phone. Memoised, so it's paid once per
-  // station/year rather than per render -- but it is still one synchronous
-  // block on mount and on every ‹ › press. If this grows (e.g. the opinionated
-  // "best window" layer in TODO.md, which would add stream/daylight solves on
-  // top), it needs deferring off the first paint rather than more memoising.
-  const months = useMemo(() => (hydrated ? yearMonths(station, year) : []), [hydrated, station, year]);
-
-  const minYear = nowY - YEAR_SPAN;
-  const maxYear = nowY + YEAR_SPAN;
-  const canPrev = year > minYear;
-  const canNext = year < maxYear;
-
-  // Measure the day-cell strip once and give every cell the same integer width,
-  // so flexbox subpixel rounding can't leave the grid looking ragged.
-  const [cellW, setCellW] = useState<number | null>(null);
-  const onCellsLayout = (e: LayoutChangeEvent) => {
-    const w = Math.floor(e.nativeEvent.layout.width / COLS);
-    if (w > 0 && w !== cellW) {
-      setCellW(w);
-    }
-  };
-
-  const openDay = (ymd: string) => {
-    router.push({ pathname: '/station/[id]', params: { id: station.id, d: ymd } });
-  };
 
   return (
     <ScrollView contentContainerStyle={[styles.content, sidePadding]} style={{ backgroundColor: palette.background }}>
@@ -76,90 +49,147 @@ export function TripPlanner({ station, header }: { station: Station; header?: Re
 
         {hydrated ? (
           <>
-            <View style={styles.navRow}>
-              <Pressable
-                onPress={() => setYear(y => y - 1)}
-                disabled={!canPrev}
-                accessibilityRole="button"
-                accessibilityLabel="Previous year"
-                style={[styles.navBtn, { borderColor: palette.border, opacity: canPrev ? 1 : 0.35 }]}
-              >
-                <ThemedText style={{ color: palette.accent }}>‹</ThemedText>
-              </Pressable>
-              <ThemedText type="defaultSemiBold" style={styles.navLabel}>
-                {year}
-              </ThemedText>
-              <Pressable
-                onPress={() => setYear(y => y + 1)}
-                disabled={!canNext}
-                accessibilityRole="button"
-                accessibilityLabel="Next year"
-                style={[styles.navBtn, { borderColor: palette.border, opacity: canNext ? 1 : 0.35 }]}
-              >
-                <ThemedText style={{ color: palette.accent }}>›</ThemedText>
-              </Pressable>
-            </View>
-            {year !== nowY ? (
-              <Pressable onPress={() => setYear(nowY)} accessibilityRole="button" style={styles.todayLink}>
-                <ThemedText style={{ color: palette.accent }}>This year</ThemedText>
-              </Pressable>
-            ) : null}
-
-            <Card gap={3}>
-              {months.map(({ month, days }) => {
-                const cellStyle = cellW != null ? { width: cellW } : { flex: 1 };
-                // Short months trail one blank spacer the width of their missing
-                // days, so every row's cells line up under the same columns.
-                const padCols = COLS - days.length;
-                return (
-                  <View key={month} style={styles.yearRow}>
-                    <ThemedText type="caption" style={[styles.yearLabel, { color: palette.muted }]}>
-                      {MONTHS_SHORT[month - 1]}
-                    </ThemedText>
-                    <View style={styles.yearCells} onLayout={month === 1 ? onCellsLayout : undefined}>
-                      {days.map(d => (
-                        <DayBlock
-                          key={d.ymd}
-                          cell={d}
-                          scheme={scheme}
-                          isToday={d.ymd === todayYmd}
-                          weekendRing={palette.low}
-                          todayRing={palette.text}
-                          gridLine={palette.surface}
-                          sizeStyle={cellStyle}
-                          onPick={openDay}
-                        />
-                      ))}
-                      {padCols > 0 ? (
-                        <View
-                          style={[styles.dayBlock, cellW != null ? { width: cellW * padCols } : { flex: padCols }]}
-                        />
-                      ) : null}
-                    </View>
-                  </View>
-                );
-              })}
-            </Card>
-
+            <YearNav year={year} nowY={nowY} setYear={setYear} palette={palette} />
+            <YearGrid station={station} year={year} todayYmd={todayYmd} scheme={scheme} palette={palette} />
             <Legend scheme={scheme} palette={palette} />
           </>
         ) : null}
 
-        <Note>
-          <ThemedText type="caption" style={{ color: palette.muted }}>
-            Each day is shaded by its tidal range on this station&apos;s neap→spring scale. Springs mean a wider range
-            and stronger tidal streams; neaps are gentler. Which is &ldquo;favourable&rdquo; depends on your trip. This
-            is an overview, not advice.
-          </ThemedText>
-          <ThemedText type="caption" style={{ color: palette.muted }}>
-            Astronomical only (no weather/surge). Tap a day to open its curve, HW/LW times, and sun & moon on the Tides
-            tab.
-          </ThemedText>
-        </Note>
+        <PlannerNote palette={palette} />
       </View>
     </ScrollView>
   );
-}
+};
+
+const YearNav = ({
+  year,
+  nowY,
+  setYear,
+  palette,
+}: {
+  year: number;
+  nowY: number;
+  setYear: Dispatch<SetStateAction<number>>;
+  palette: Palette;
+}) => {
+  const canPrev = year > nowY - YEAR_SPAN;
+  const canNext = year < nowY + YEAR_SPAN;
+
+  return (
+    <>
+      <View style={styles.navRow}>
+        <Pressable
+          onPress={() => setYear(shown => shown - 1)}
+          disabled={!canPrev}
+          accessibilityRole="button"
+          accessibilityLabel="Previous year"
+          style={[styles.navBtn, { borderColor: palette.border, opacity: canPrev ? 1 : 0.35 }]}
+        >
+          <ThemedText style={{ color: palette.accent }}>‹</ThemedText>
+        </Pressable>
+        <ThemedText type="defaultSemiBold" style={styles.navLabel}>
+          {year}
+        </ThemedText>
+        <Pressable
+          onPress={() => setYear(shown => shown + 1)}
+          disabled={!canNext}
+          accessibilityRole="button"
+          accessibilityLabel="Next year"
+          style={[styles.navBtn, { borderColor: palette.border, opacity: canNext ? 1 : 0.35 }]}
+        >
+          <ThemedText style={{ color: palette.accent }}>›</ThemedText>
+        </Pressable>
+      </View>
+      {year !== nowY ? (
+        <Pressable onPress={() => setYear(nowY)} accessibilityRole="button" style={styles.todayLink}>
+          <ThemedText style={{ color: palette.accent }}>This year</ThemedText>
+        </Pressable>
+      ) : null}
+    </>
+  );
+};
+
+const YearGrid = ({
+  station,
+  year,
+  todayYmd,
+  scheme,
+  palette,
+}: {
+  station: Station;
+  year: number;
+  todayYmd: string;
+  scheme: Scheme;
+  palette: Palette;
+}) => {
+  const router = useRouter();
+  // 365 harmonic extrema solves: ~130 ms on a desktop, so plausibly several times that under
+  // Hermes on a phone. Memoised, so it's paid once per station/year, but it is still one
+  // synchronous block on mount and on every ‹ › press. If it grows, defer it off the first paint.
+  const months = useMemo(() => yearMonths(station, year), [station, year]);
+  // Measure the day-cell strip once and give every cell the same integer width,
+  // so flexbox subpixel rounding can't leave the grid looking ragged.
+  const [cellW, setCellW] = useState<number | null>(null);
+
+  const onCellsLayout = (event: LayoutChangeEvent) => {
+    const measured = Math.floor(event.nativeEvent.layout.width / COLS);
+    if (measured > 0 && measured !== cellW) {
+      setCellW(measured);
+    }
+  };
+  const openDay = (ymd: string) => {
+    router.push({ pathname: '/station/[id]', params: { id: station.id, d: ymd } });
+  };
+
+  return (
+    <Card gap={3}>
+      {months.map(({ month, days }) => {
+        const cellStyle = cellW != null ? { width: cellW } : { flex: 1 };
+        // Short months trail one blank spacer the width of their missing
+        // days, so every row's cells line up under the same columns.
+        const padCols = COLS - days.length;
+        return (
+          <View key={month} style={styles.yearRow}>
+            <ThemedText type="caption" style={[styles.yearLabel, { color: palette.muted }]}>
+              {MONTHS_SHORT[month - 1]}
+            </ThemedText>
+            <View style={styles.yearCells} onLayout={month === 1 ? onCellsLayout : undefined}>
+              {days.map(day => (
+                <DayBlock
+                  key={day.ymd}
+                  cell={day}
+                  scheme={scheme}
+                  isToday={day.ymd === todayYmd}
+                  weekendRing={palette.low}
+                  todayRing={palette.text}
+                  gridLine={palette.surface}
+                  sizeStyle={cellStyle}
+                  onPick={openDay}
+                />
+              ))}
+              {padCols > 0 ? (
+                <View style={[styles.dayBlock, cellW != null ? { width: cellW * padCols } : { flex: padCols }]} />
+              ) : null}
+            </View>
+          </View>
+        );
+      })}
+    </Card>
+  );
+};
+
+const PlannerNote = ({ palette }: { palette: Palette }) => (
+  <Note>
+    <ThemedText type="caption" style={{ color: palette.muted }}>
+      Each day is shaded by its tidal range on this station&apos;s neap→spring scale. Springs mean a wider range and
+      stronger tidal streams; neaps are gentler. Which is &ldquo;favourable&rdquo; depends on your trip. This is an
+      overview, not advice.
+    </ThemedText>
+    <ThemedText type="caption" style={{ color: palette.muted }}>
+      Astronomical only (no weather/surge). Tap a day to open its curve, HW/LW times, and sun & moon on the Tides tab.
+    </ThemedText>
+  </Note>
+);
 
 function DayBlock({
   cell,
@@ -194,7 +224,7 @@ function DayBlock({
   );
 }
 
-function Legend({ scheme, palette }: { scheme: Scheme; palette: ReturnType<typeof usePalette> }) {
+function Legend({ scheme, palette }: { scheme: Scheme; palette: Palette }) {
   const stops = Array.from({ length: 24 }, (_, stop) => stop / 23);
   return (
     <Card gap={8}>

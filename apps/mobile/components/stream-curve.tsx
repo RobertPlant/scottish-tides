@@ -19,12 +19,57 @@ interface Props {
   height: number;
 }
 
+type Palette = ReturnType<typeof usePalette>;
+
+type PlotPoint = { x: number; rate: number };
+
+type StreamGeometry = ReturnType<typeof buildStreamGeometry>;
+
 const { left: PAD_LEFT, right: PAD_RIGHT, top: PAD_TOP, bottom: PAD_BOTTOM } = CHART_PAD;
 
-export function StreamCurve({ samples, slacks, now, floodName, ebbName, height }: Props) {
+// One lobe of the two-tone fill, clamped to one side of zero and closed back to it.
+const buildLobePath = (
+  points: PlotPoint[],
+  zeroY: number,
+  getY: (rate: number) => number,
+  clampRate: (rate: number) => number,
+) => {
+  const edges = points.map(point => `L ${point.x.toFixed(1)} ${getY(clampRate(point.rate)).toFixed(1)}`).join(' ');
+
+  return `M ${points[0].x.toFixed(1)} ${zeroY} ${edges} L ${points[points.length - 1].x.toFixed(1)} ${zeroY} Z`;
+};
+
+const buildStreamGeometry = (samples: StreamSample[], width: number, height: number, now?: Date) => {
+  const t0 = samples[0].time.getTime();
+  const t1 = samples[samples.length - 1].time.getTime();
+  const maxRate = Math.max(...samples.map(sample => Math.abs(sample.rate)), 0.5) * 1.1;
+  const { plotH, x, hourTicks, nowX } = chartFrame(width, { t0, t1, height, now });
+  const zeroY = PAD_TOP + plotH / 2;
+  const getY = (rate: number) => zeroY - (rate / maxRate) * (plotH / 2);
+  const points = samples.map(sample => ({ x: x(sample.time.getTime()), rate: sample.rate }));
+  const line = points
+    .map((point, vertex) => `${vertex === 0 ? 'M' : 'L'} ${point.x.toFixed(1)} ${getY(point.rate).toFixed(1)}`)
+    .join(' ');
+  // Y ticks at 0 and ±maxRate/2-ish.
+  const tick = Math.max(Math.round((maxRate / 1.1) * 0.5 * 2) / 2, 0.5);
+
+  return {
+    x,
+    getY,
+    zeroY,
+    hourTicks,
+    nowX,
+    line,
+    floodArea: buildLobePath(points, zeroY, getY, rate => Math.max(rate, 0)),
+    ebbArea: buildLobePath(points, zeroY, getY, rate => Math.min(rate, 0)),
+    yTicks: [tick, 0, -tick],
+  };
+};
+
+export const StreamCurve = ({ samples, slacks, now, floodName, ebbName, height }: Props) => {
   const palette = usePalette();
   const [width, setWidth] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
   if (samples.length < 2) {
     return <View style={{ height }} onLayout={onLayout} />;
@@ -32,24 +77,8 @@ export function StreamCurve({ samples, slacks, now, floodName, ebbName, height }
 
   const flood = palette.high;
   const ebb = palette.low;
-
-  const t0 = samples[0].time.getTime();
-  const t1 = samples[samples.length - 1].time.getTime();
-  const maxRate = Math.max(...samples.map(s => Math.abs(s.rate)), 0.5) * 1.1;
-
-  const { plotH, x, hourTicks, nowX } = chartFrame(width, { t0, t1, height, now });
-  const zeroY = PAD_TOP + plotH / 2;
-  const y = (rate: number) => zeroY - (rate / maxRate) * (plotH / 2);
-
-  const pts = samples.map(s => ({ x: x(s.time.getTime()), r: s.rate }));
-  const line = pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${y(p.r).toFixed(1)}`).join(' ');
-  // Two-tone fill: flood lobes (clamp >=0) and ebb lobes (clamp <=0), each back to zero.
-  const floodArea = `M ${pts[0].x.toFixed(1)} ${zeroY} ${pts.map(p => `L ${p.x.toFixed(1)} ${y(Math.max(p.r, 0)).toFixed(1)}`).join(' ')} L ${pts[pts.length - 1].x.toFixed(1)} ${zeroY} Z`;
-  const ebbArea = `M ${pts[0].x.toFixed(1)} ${zeroY} ${pts.map(p => `L ${p.x.toFixed(1)} ${y(Math.min(p.r, 0)).toFixed(1)}`).join(' ')} L ${pts[pts.length - 1].x.toFixed(1)} ${zeroY} Z`;
-
-  // Y ticks at 0 and ±maxRate/2-ish.
-  const tick = Math.max(Math.round((maxRate / 1.1) * 0.5 * 2) / 2, 0.5);
-  const yTicks = [tick, 0, -tick];
+  const geometry = buildStreamGeometry(samples, width, height, now);
+  const { x, hourTicks, nowX } = geometry;
 
   return (
     <View style={{ height }} onLayout={onLayout}>
@@ -60,38 +89,24 @@ export function StreamCurve({ samples, slacks, now, floodName, ebbName, height }
           aria-label="Stream rate through the day. Slack water and peak times are listed below."
         >
           <Svg width={width} height={height}>
-            {yTicks.map(v => (
-              <G key={`y${v}`}>
-                <Line
-                  x1={PAD_LEFT}
-                  y1={y(v)}
-                  x2={width - PAD_RIGHT}
-                  y2={y(v)}
-                  stroke={v === 0 ? palette.muted : palette.border}
-                  strokeWidth={1}
-                />
-                <SvgText x={PAD_LEFT - 4} y={y(v) + 3} fill={palette.muted} fontSize={9} textAnchor="end">
-                  {Math.abs(v).toFixed(1)}
-                </SvgText>
-              </G>
-            ))}
+            <RateTicks geometry={geometry} width={width} palette={palette} />
 
-            {hourTicks.map(tk => (
+            {hourTicks.map(hourTick => (
               <SvgText
-                key={`x${tk.t}`}
-                x={x(tk.t)}
+                key={`x${hourTick.t}`}
+                x={x(hourTick.t)}
                 y={height - 7}
                 fill={palette.muted}
                 fontSize={9}
                 textAnchor="middle"
               >
-                {tk.label}
+                {hourTick.label}
               </SvgText>
             ))}
 
-            <Path d={floodArea} fill={flood} opacity={0.18} />
-            <Path d={ebbArea} fill={ebb} opacity={0.18} />
-            <Path d={line} stroke={palette.text} strokeWidth={2} fill="none" />
+            <Path d={geometry.floodArea} fill={flood} opacity={0.18} />
+            <Path d={geometry.ebbArea} fill={ebb} opacity={0.18} />
+            <Path d={geometry.line} stroke={palette.text} strokeWidth={2} fill="none" />
 
             {nowX !== null && (
               <Line
@@ -105,20 +120,7 @@ export function StreamCurve({ samples, slacks, now, floodName, ebbName, height }
               />
             )}
 
-            {slacks.map(s => {
-              const sx = x(s.getTime());
-              if (sx < PAD_LEFT || sx > width - PAD_RIGHT) {
-                return null;
-              }
-              return (
-                <G key={s.toISOString()}>
-                  <Circle cx={sx} cy={zeroY} r={3.5} fill={palette.tint} />
-                  <SvgText x={sx} y={zeroY - 6} fill={palette.muted} fontSize={9} textAnchor="middle">
-                    {formatTime(s)}
-                  </SvgText>
-                </G>
-              );
-            })}
+            <SlackMarks slacks={slacks} geometry={geometry} width={width} palette={palette} />
 
             {/* flood / ebb sense labels */}
             <SvgText x={width - PAD_RIGHT} y={PAD_TOP + 9} fill={flood} fontSize={9} textAnchor="end">
@@ -132,4 +134,49 @@ export function StreamCurve({ samples, slacks, now, floodName, ebbName, height }
       )}
     </View>
   );
-}
+};
+
+const RateTicks = ({ geometry, width, palette }: { geometry: StreamGeometry; width: number; palette: Palette }) =>
+  geometry.yTicks.map(rate => (
+    <G key={`y${rate}`}>
+      <Line
+        x1={PAD_LEFT}
+        y1={geometry.getY(rate)}
+        x2={width - PAD_RIGHT}
+        y2={geometry.getY(rate)}
+        stroke={rate === 0 ? palette.muted : palette.border}
+        strokeWidth={1}
+      />
+      <SvgText x={PAD_LEFT - 4} y={geometry.getY(rate) + 3} fill={palette.muted} fontSize={9} textAnchor="end">
+        {Math.abs(rate).toFixed(1)}
+      </SvgText>
+    </G>
+  ));
+
+const SlackMarks = ({
+  slacks,
+  geometry,
+  width,
+  palette,
+}: {
+  slacks: Date[];
+  geometry: StreamGeometry;
+  width: number;
+  palette: Palette;
+}) =>
+  slacks.map(slack => {
+    const slackX = geometry.x(slack.getTime());
+    const isOffChart = slackX < PAD_LEFT || slackX > width - PAD_RIGHT;
+    if (isOffChart) {
+      return null;
+    }
+
+    return (
+      <G key={slack.toISOString()}>
+        <Circle cx={slackX} cy={geometry.zeroY} r={3.5} fill={palette.tint} />
+        <SvgText x={slackX} y={geometry.zeroY - 6} fill={palette.muted} fontSize={9} textAnchor="middle">
+          {formatTime(slack)}
+        </SvgText>
+      </G>
+    );
+  });
