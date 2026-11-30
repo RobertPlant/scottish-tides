@@ -12,6 +12,9 @@ on:
       - fdroid/**
       - .github/workflows/release.yml
       - .github/workflows/fdroid-verify.yml
+      # Native dependency bumps (Dependabot's included).
+      - apps/mobile/package-lock.json
+      - apps/mobile/modules/**
 
 jobs:
   ours:
@@ -82,6 +85,8 @@ jobs:
   compare:
     needs: [ours, fdroid]
     runs-on: ubuntu-latest
+    env:
+      SIGNED: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -93,11 +98,17 @@ jobs:
           failed=0
           for abi in armeabi-v7a arm64-v8a x86 x86_64; do
             ours=$(ls scottish-tides-*-"$abi".apk)
-            if pipx run apksigcopier compare --unsigned "$ours" "fdroid-$abi.apk"; then
+            if [ "$SIGNED" != true ]; then
+              # No key on Dependabot PRs, so ours is unsigned too: the bytes must match outright.
+              if cmp "$ours" "fdroid-$abi.apk"; then
+                echo "$abi: reproducible (unsigned comparison)."
+                continue
+              fi
+            elif pipx run apksigcopier compare --unsigned "$ours" "fdroid-$abi.apk"; then
               echo "$abi: reproducible, F-Droid's build takes our signature."
-            else
-              echo "$abi: DIFFERS"; diff <(entries "$ours") <(entries "fdroid-$abi.apk") || true
-              failed=1
+              continue
             fi
+            echo "$abi: DIFFERS"; diff <(entries "$ours") <(entries "fdroid-$abi.apk") || true
+            failed=1
           done
           exit $failed

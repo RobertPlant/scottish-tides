@@ -148,11 +148,19 @@ jobs:
           # Not a secret, and deliberately not one: as a secret its value gets
           # masked everywhere, so the logs showed the APK as "***.apk".
           KEY_ALIAS: scottish-tides
+          EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           VERSION=$(node -p "require('$APP/app.json').expo.version")
           OUT="scottish-tides-$VERSION-${{ matrix.abi }}.apk"
+          UNSIGNED="$APP/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          # Dependabot PRs get no repo secrets: hand fdroid-verify the unsigned APK to compare byte for byte.
+          if [ -z "$KEYSTORE_B64" ] && [ "$EVENT" = pull_request ]; then
+            echo "No signing key on this PR, leaving the APK unsigned."
+            cp "$UNSIGNED" "$OUT"
+            exit 0
+          fi
           KS="$RUNNER_TEMP/release.jks"
           trap 'rm -f "$KS"' EXIT
           echo "$KEYSTORE_B64" | base64 -d > "$KS"
@@ -165,7 +173,7 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD \
             --ks-key-alias "$KEY_ALIAS" \
             --out "$OUT" \
-            "$APP/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+            "$UNSIGNED"
           "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT"
 
       - uses: actions/upload-artifact@v7
