@@ -13,6 +13,7 @@ import { usePalette } from '@/hooks/use-theme-color';
 import type { SunTimes } from '@/lib/astronomy';
 import { CHART_PAD, chartFrame } from '@/lib/chart-frame';
 import { formatTime } from '@/lib/datetime';
+import { type CurveSample, getDaylight, getHeightAxis, mergeCurvePoints, sampleCurveAt } from '@/lib/tide-chart';
 import type { TideEvent } from '@/lib/tides';
 
 interface Props {
@@ -24,143 +25,76 @@ interface Props {
   sun?: SunTimes;
 }
 
+type Palette = ReturnType<typeof usePalette>;
+
+type TideGeometry = ReturnType<typeof buildTideGeometry>;
+
+type Scrub = CurveSample & { sx: number; sy: number; time: Date };
+
 const { left: PAD_LEFT, right: PAD_RIGHT, top: PAD_TOP } = CHART_PAD;
 
-/** A "nice" axis step (1, 2, 5 × 10ⁿ) close to the requested size. */
-function niceStep(raw: number): number {
-  const pow = 10 ** Math.floor(Math.log10(raw));
-  const n = raw / pow;
-  return pickStepMultiple(n) * pow;
-}
+const DAY_FILL = '#ffcf4d'; // warm gold, theme-agnostic
+const DAY_EDGE = '#e0a020'; // deeper gold for the dawn/dusk lines
 
-function pickStepMultiple(n: number): number {
-  if (n < 1.5) {
-    return 1;
-  }
-  if (n < 3) {
-    return 2;
-  }
-  if (n < 7) {
-    return 5;
+const buildTideGeometry = ({ series, events, now, height, sun }: Props, width: number) => {
+  const t0 = series[0].time.getTime();
+  const t1 = series[series.length - 1].time.getTime();
+  const merged = mergeCurvePoints(series, events, t0, t1);
+  const axis = getHeightAxis(merged);
+  const frame = chartFrame(width, { t0, t1, height, now });
+  const getY = (h: number) => PAD_TOP + (1 - (h - axis.yMin) / (axis.yMax - axis.yMin)) * frame.plotH;
+  const baseY = getY(axis.yMin);
+  const line = merged
+    .map((point, vertex) => `${vertex === 0 ? 'M' : 'L'} ${frame.x(point.t).toFixed(1)} ${getY(point.h).toFixed(1)}`)
+    .join(' ');
+  const area = `${line} L ${frame.x(t1).toFixed(1)} ${baseY.toFixed(1)} L ${frame.x(t0).toFixed(1)} ${baseY.toFixed(1)} Z`;
+
+  return { t0, t1, merged, ...axis, ...frame, ...getDaylight(sun, t0, t1, frame.x), getY, baseY, line, area };
+};
+
+const buildScrub = (geometry: TideGeometry, scrubT: number | null): Scrub | null => {
+  if (scrubT === null) {
+    return null;
   }
 
-  return 10;
-}
+  const { h, rising } = sampleCurveAt(geometry.merged, scrubT);
 
-export function TideCurve({ series, events, now, height, sun }: Props) {
+  return { sx: geometry.x(scrubT), sy: geometry.getY(h), h, rising, time: new Date(scrubT) };
+};
+
+// gesture-handler rather than the RN responder props, which RN-Web forwards to the
+// DOM node as unknown event handlers. minDistance(0) + onBegin so a plain tap
+// scrubs, not just a drag.
+const buildScrubGesture = (geometry: TideGeometry, width: number, setScrubT: (time: number) => void) => {
+  const { t0, t1, plotW } = geometry;
+  const onScrub = (touchX: number) => {
+    const clampedX = Math.min(Math.max(touchX, PAD_LEFT), width - PAD_RIGHT);
+    setScrubT(t0 + ((clampedX - PAD_LEFT) / plotW) * (t1 - t0));
+  };
+
+  return Gesture.Pan()
+    .minDistance(0)
+    .runOnJS(true)
+    .onBegin(event => onScrub(event.x))
+    .onUpdate(event => onScrub(event.x));
+};
+
+export const TideCurve = ({ series, events, now, height, sun }: Props) => {
   const palette = usePalette();
   const isDark = useColorScheme() === 'dark';
   const [width, setWidth] = useState(0);
   const [scrubT, setScrubT] = useState<number | null>(null);
-
-  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const onLayout = (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width);
 
   if (series.length < 2) {
     return <View style={{ height }} onLayout={onLayout} />;
   }
 
-  const t0 = series[0].time.getTime();
-  const t1 = series[series.length - 1].time.getTime();
-
-  // Merge the exact high/low-water points into the sampled series so the drawn
-  // line passes through each marker (the 10-min sampling otherwise cuts peaks).
-  const merged = [
-    ...series.map(s => ({ t: s.time.getTime(), h: s.height })),
-    ...events.map(e => ({ t: e.time.getTime(), h: e.height })),
-  ]
-    .filter(p => p.t >= t0 && p.t <= t1)
-    // sort, not toSorted - Hermes doesn't have it
-    .sort((a, b) => a.t - b.t);
-
-  const hs = merged.map(p => p.h);
-  const dataMin = Math.min(...hs);
-  const dataMax = Math.max(...hs);
-
-  // Height axis ticks around the data range.
-  const step = niceStep(Math.max((dataMax - dataMin) / 4, 0.1));
-  const yMin = Math.floor(dataMin / step) * step;
-  const yMax = Math.ceil(dataMax / step) * step;
-  const decimals = step < 1 ? 1 : 0;
-  const yTicks: number[] = [];
-  for (let v = yMin; v <= yMax + 1e-9; v += step) {
-    yTicks.push(Number(v.toFixed(4)));
-  }
-
-  const { plotW, plotH, x, hourTicks, nowX } = chartFrame(width, { t0, t1, height, now });
-  const y = (h: number) => PAD_TOP + (1 - (h - yMin) / (yMax - yMin)) * plotH;
-  const baseY = y(yMin);
-
-  // Daylight band (sun above the horizon), clamped to the plotted day, plus
-  // crisp sunrise/sunset edge lines so dawn/dusk read even near midsummer when
-  // the band fills most of the chart.
-  let dayBand: { x0: number; x1: number } | null = null;
-  const dayEdges: number[] = [];
-  if (sun) {
-    if (sun.alwaysUp) {
-      dayBand = { x0: x(t0), x1: x(t1) };
-    } else if (sun.sunrise && sun.sunset) {
-      const sr = sun.sunrise.getTime();
-      const ss = sun.sunset.getTime();
-      const s0 = Math.max(sr, t0);
-      const s1 = Math.min(ss, t1);
-      if (s1 > s0) {
-        dayBand = { x0: x(s0), x1: x(s1) };
-        if (sr > t0 && sr < t1) {
-          dayEdges.push(x(sr));
-        }
-        if (ss > t0 && ss < t1) {
-          dayEdges.push(x(ss));
-        }
-      }
-    }
-  }
-  const dayFill = '#ffcf4d'; // warm gold, theme-agnostic
-  const dayEdge = '#e0a020'; // deeper gold for the dawn/dusk lines
-
-  const line = merged.map((p, i) => `${i === 0 ? 'M' : 'L'} ${x(p.t).toFixed(1)} ${y(p.h).toFixed(1)}`).join(' ');
-  const area = `${line} L ${x(t1).toFixed(1)} ${baseY.toFixed(1)} L ${x(t0).toFixed(1)} ${baseY.toFixed(1)} Z`;
-
-  // Interpolate height + trend at an arbitrary time - used for both the "now"
-  // marker and the scrub readout, which had a copy of this loop each.
-  const sampleAt = (tMs: number): { h: number; rising: boolean } => {
-    for (let i = 1; i < merged.length; i++) {
-      if (merged[i].t >= tMs) {
-        const a = merged[i - 1];
-        const b = merged[i];
-        const f = (tMs - a.t) / (b.t - a.t || 1);
-        return { h: a.h + f * (b.h - a.h), rising: b.h >= a.h };
-      }
-    }
-    return { h: merged[merged.length - 1].h, rising: false };
-  };
-
-  // The now marker's height/trend; `nowX` (the line position) comes from the
-  // shared frame.
-  const nowPoint = nowX !== null && now ? sampleAt(now.getTime()) : null;
-
-  const onScrub = (lx: number) => {
-    const clampedX = Math.min(Math.max(lx, PAD_LEFT), width - PAD_RIGHT);
-    setScrubT(t0 + ((clampedX - PAD_LEFT) / plotW) * (t1 - t0));
-  };
-
-  // gesture-handler rather than the RN responder props (onStartShouldSetResponder
-  // and friends): RN-Web 0.21 forwards those straight to the DOM node, so React
-  // logs "Unknown event handler property" six times per mount. This matches how
-  // scotland-map.tsx already does pan/pinch. minDistance(0) + onBegin so a plain
-  // tap scrubs, not just a drag.
-  const scrubGesture = Gesture.Pan()
-    .minDistance(0)
-    .runOnJS(true)
-    .onBegin(e => onScrub(e.x))
-    .onUpdate(e => onScrub(e.x));
-
-  const scrub =
-    scrubT !== null
-      ? (() => {
-          const { h, rising } = sampleAt(scrubT);
-          return { sx: x(scrubT), sy: y(h), h, rising, time: new Date(scrubT) };
-        })()
-      : null;
+  const geometry = buildTideGeometry({ series, events, now, height, sun }, width);
+  // the now marker's height and trend; `nowX` (the line position) comes from the shared frame
+  const nowPoint = geometry.nowX !== null && now ? sampleCurveAt(geometry.merged, now.getTime()) : null;
+  const scrub = buildScrub(geometry, scrubT);
+  const scrubGesture = buildScrubGesture(geometry, width, setScrubT);
 
   return (
     <GestureDetector gesture={scrubGesture}>
@@ -168,174 +102,201 @@ export function TideCurve({ series, events, now, height, sun }: Props) {
         {width > 0 && (
           <View accessible role="img" aria-label="Tide height through the day. High and low waters are in the table.">
             <Svg width={width} height={height}>
-              {/* Daylight band behind the grid (sun above the horizon) */}
-              {dayBand && (
-                <Rect
-                  x={dayBand.x0}
-                  y={PAD_TOP}
-                  width={Math.max(dayBand.x1 - dayBand.x0, 0)}
-                  height={plotH}
-                  fill={dayFill}
-                  opacity={isDark ? 0.16 : 0.3}
-                />
-              )}
-              {dayEdges.map(ex => (
-                <Line
-                  key={`sun${ex.toFixed(0)}`}
-                  x1={ex}
-                  y1={PAD_TOP}
-                  x2={ex}
-                  y2={baseY}
-                  stroke={dayEdge}
-                  strokeWidth={1.5}
-                  strokeDasharray="2 2"
-                />
-              ))}
-
-              {/* Height gridlines + axis labels */}
-              {yTicks.map(v => (
-                <G key={`y${v}`}>
-                  <Line
-                    x1={PAD_LEFT}
-                    y1={y(v)}
-                    x2={width - PAD_RIGHT}
-                    y2={y(v)}
-                    stroke={palette.border}
-                    strokeWidth={1}
-                  />
-                  <SvgText x={PAD_LEFT - 4} y={y(v) + 3} fill={palette.muted} fontSize={9} textAnchor="end">
-                    {v.toFixed(decimals)}
-                  </SvgText>
-                </G>
-              ))}
-
-              {/* Hour ticks + labels */}
-              {hourTicks.map(tick => (
-                <G key={`x${tick.t}`}>
-                  <Line
-                    x1={x(tick.t)}
-                    y1={PAD_TOP}
-                    x2={x(tick.t)}
-                    y2={baseY}
-                    stroke={palette.border}
-                    strokeWidth={1}
-                    opacity={0.5}
-                  />
-                  <SvgText x={x(tick.t)} y={height - 7} fill={palette.muted} fontSize={9} textAnchor="middle">
-                    {tick.label}
-                  </SvgText>
-                </G>
-              ))}
-
-              {/* Tide curve */}
-              <Path d={area} fill={palette.accent} opacity={0.16} />
-              <Path d={line} stroke={palette.accent} strokeWidth={2.5} fill="none" />
-
-              {/* Now marker */}
-              {now && nowX !== null && (
-                <Line
-                  x1={nowX}
-                  y1={PAD_TOP - 4}
-                  x2={nowX}
-                  y2={baseY}
-                  stroke={palette.text}
-                  strokeWidth={1}
-                  strokeDasharray="3 3"
-                />
-              )}
-              {nowX !== null && nowPoint && <Circle cx={nowX} cy={y(nowPoint.h)} r={4} fill={palette.text} />}
-              {/* Current-level readout at the top of the now line (today only) */}
-              {nowX !== null &&
-                nowPoint &&
-                (() => {
-                  const label = `${nowPoint.h.toFixed(2)} m ${nowPoint.rising ? '▲' : '▼'}`;
-                  const w = label.length * 6.2 + 12;
-                  const lx = Math.min(Math.max(nowX - w / 2, PAD_LEFT), width - PAD_RIGHT - w);
-                  const color = nowPoint.rising ? palette.high : palette.low;
-                  return (
-                    <G>
-                      <Rect x={lx} y={1} width={w} height={16} rx={4} fill={color} />
-                      <SvgText
-                        x={lx + w / 2}
-                        y={12.5}
-                        fill="#ffffff"
-                        fontSize={10}
-                        fontWeight="700"
-                        textAnchor="middle"
-                      >
-                        {label}
-                      </SvgText>
-                    </G>
-                  );
-                })()}
-
-              {/* High/low water markers */}
-              {events.map(e => {
-                const ex = x(e.time.getTime());
-                if (ex < PAD_LEFT || ex > width - PAD_RIGHT) {
-                  return null;
-                }
-                const ey = y(e.height);
-                const color = e.type === 'high' ? palette.high : palette.low;
-                return (
-                  <G key={e.time.toISOString()}>
-                    <Circle cx={ex} cy={ey} r={3.5} fill={color} />
-                    <SvgText
-                      x={ex}
-                      y={e.type === 'high' ? ey - 6 : ey + 13}
-                      fill={palette.muted}
-                      fontSize={9}
-                      textAnchor="middle"
-                    >
-                      {formatTime(e.time)}
-                    </SvgText>
-                  </G>
-                );
-              })}
-
-              {/* Scrub marker */}
-              {scrub && (
-                <G>
-                  <Line
-                    x1={scrub.sx}
-                    y1={PAD_TOP - 4}
-                    x2={scrub.sx}
-                    y2={baseY}
-                    stroke={palette.accent}
-                    strokeWidth={1}
-                  />
-                  <Circle
-                    cx={scrub.sx}
-                    cy={scrub.sy}
-                    r={4.5}
-                    fill={palette.accent}
-                    stroke={palette.surface}
-                    strokeWidth={1.5}
-                  />
-                </G>
-              )}
+              <DaylightBand geometry={geometry} isDark={isDark} />
+              <HeightGrid geometry={geometry} width={width} palette={palette} />
+              <HourGrid geometry={geometry} height={height} palette={palette} />
+              <Path d={geometry.area} fill={palette.accent} opacity={0.16} />
+              <Path d={geometry.line} stroke={palette.accent} strokeWidth={2.5} fill="none" />
+              <NowMarker now={now} nowPoint={nowPoint} geometry={geometry} width={width} palette={palette} />
+              <EventMarkers events={events} geometry={geometry} width={width} palette={palette} />
+              {scrub && <ScrubMarker scrub={scrub} geometry={geometry} palette={palette} />}
             </Svg>
           </View>
         )}
-        {scrub && (
-          <View
-            style={[
-              styles.readout,
-              {
-                left: Math.min(Math.max(scrub.sx - 52, 2), Math.max(width - 106, 2)),
-                backgroundColor: palette.tint,
-              },
-            ]}
-          >
-            <Text style={[styles.readoutText, { color: palette.background }]}>
-              {formatTime(scrub.time)} · {scrub.h.toFixed(2)} m {scrub.rising ? '▲' : '▼'}
-            </Text>
-          </View>
-        )}
+        {scrub && <ScrubReadout scrub={scrub} width={width} palette={palette} />}
       </View>
     </GestureDetector>
   );
-}
+};
+
+// Daylight band behind the grid, plus crisp sunrise/sunset lines so dawn and dusk
+// read even near midsummer, when the band fills most of the chart.
+const DaylightBand = ({ geometry, isDark }: { geometry: TideGeometry; isDark: boolean }) => {
+  const { dayBand, dayEdges, plotH, baseY } = geometry;
+
+  return (
+    <>
+      {dayBand && (
+        <Rect
+          x={dayBand.x0}
+          y={PAD_TOP}
+          width={Math.max(dayBand.x1 - dayBand.x0, 0)}
+          height={plotH}
+          fill={DAY_FILL}
+          opacity={isDark ? 0.16 : 0.3}
+        />
+      )}
+      {dayEdges.map(edgeX => (
+        <Line
+          key={`sun${edgeX.toFixed(0)}`}
+          x1={edgeX}
+          y1={PAD_TOP}
+          x2={edgeX}
+          y2={baseY}
+          stroke={DAY_EDGE}
+          strokeWidth={1.5}
+          strokeDasharray="2 2"
+        />
+      ))}
+    </>
+  );
+};
+
+const HeightGrid = ({ geometry, width, palette }: { geometry: TideGeometry; width: number; palette: Palette }) =>
+  geometry.yTicks.map(tick => (
+    <G key={`y${tick}`}>
+      <Line
+        x1={PAD_LEFT}
+        y1={geometry.getY(tick)}
+        x2={width - PAD_RIGHT}
+        y2={geometry.getY(tick)}
+        stroke={palette.border}
+        strokeWidth={1}
+      />
+      <SvgText x={PAD_LEFT - 4} y={geometry.getY(tick) + 3} fill={palette.muted} fontSize={9} textAnchor="end">
+        {tick.toFixed(geometry.decimals)}
+      </SvgText>
+    </G>
+  ));
+
+const HourGrid = ({ geometry, height, palette }: { geometry: TideGeometry; height: number; palette: Palette }) =>
+  geometry.hourTicks.map(tick => (
+    <G key={`x${tick.t}`}>
+      <Line
+        x1={geometry.x(tick.t)}
+        y1={PAD_TOP}
+        x2={geometry.x(tick.t)}
+        y2={geometry.baseY}
+        stroke={palette.border}
+        strokeWidth={1}
+        opacity={0.5}
+      />
+      <SvgText x={geometry.x(tick.t)} y={height - 7} fill={palette.muted} fontSize={9} textAnchor="middle">
+        {tick.label}
+      </SvgText>
+    </G>
+  ));
+
+const NowMarker = ({
+  now,
+  nowPoint,
+  geometry,
+  width,
+  palette,
+}: {
+  now?: Date;
+  nowPoint: CurveSample | null;
+  geometry: TideGeometry;
+  width: number;
+  palette: Palette;
+}) => {
+  const { nowX, baseY } = geometry;
+
+  return (
+    <>
+      {now && nowX !== null && (
+        <Line
+          x1={nowX}
+          y1={PAD_TOP - 4}
+          x2={nowX}
+          y2={baseY}
+          stroke={palette.text}
+          strokeWidth={1}
+          strokeDasharray="3 3"
+        />
+      )}
+      {nowX !== null && nowPoint && <Circle cx={nowX} cy={geometry.getY(nowPoint.h)} r={4} fill={palette.text} />}
+      {nowX !== null && nowPoint && <NowLevel nowX={nowX} nowPoint={nowPoint} width={width} palette={palette} />}
+    </>
+  );
+};
+
+// The current level at the top of the now line (today only).
+const NowLevel = ({
+  nowX,
+  nowPoint,
+  width,
+  palette,
+}: {
+  nowX: number;
+  nowPoint: CurveSample;
+  width: number;
+  palette: Palette;
+}) => {
+  const label = `${nowPoint.h.toFixed(2)} m ${nowPoint.rising ? '▲' : '▼'}`;
+  const labelWidth = label.length * 6.2 + 12;
+  const labelX = Math.min(Math.max(nowX - labelWidth / 2, PAD_LEFT), width - PAD_RIGHT - labelWidth);
+  const color = nowPoint.rising ? palette.high : palette.low;
+
+  return (
+    <G>
+      <Rect x={labelX} y={1} width={labelWidth} height={16} rx={4} fill={color} />
+      <SvgText x={labelX + labelWidth / 2} y={12.5} fill="#ffffff" fontSize={10} fontWeight="700" textAnchor="middle">
+        {label}
+      </SvgText>
+    </G>
+  );
+};
+
+const EventMarkers = ({
+  events,
+  geometry,
+  width,
+  palette,
+}: {
+  events: TideEvent[];
+  geometry: TideGeometry;
+  width: number;
+  palette: Palette;
+}) =>
+  events.map(event => {
+    const eventX = geometry.x(event.time.getTime());
+    const isOffChart = eventX < PAD_LEFT || eventX > width - PAD_RIGHT;
+    if (isOffChart) {
+      return null;
+    }
+
+    const eventY = geometry.getY(event.height);
+    const isHigh = event.type === 'high';
+
+    return (
+      <G key={event.time.toISOString()}>
+        <Circle cx={eventX} cy={eventY} r={3.5} fill={isHigh ? palette.high : palette.low} />
+        <SvgText x={eventX} y={isHigh ? eventY - 6 : eventY + 13} fill={palette.muted} fontSize={9} textAnchor="middle">
+          {formatTime(event.time)}
+        </SvgText>
+      </G>
+    );
+  });
+
+const ScrubMarker = ({ scrub, geometry, palette }: { scrub: Scrub; geometry: TideGeometry; palette: Palette }) => (
+  <G>
+    <Line x1={scrub.sx} y1={PAD_TOP - 4} x2={scrub.sx} y2={geometry.baseY} stroke={palette.accent} strokeWidth={1} />
+    <Circle cx={scrub.sx} cy={scrub.sy} r={4.5} fill={palette.accent} stroke={palette.surface} strokeWidth={1.5} />
+  </G>
+);
+
+const ScrubReadout = ({ scrub, width, palette }: { scrub: Scrub; width: number; palette: Palette }) => {
+  const left = Math.min(Math.max(scrub.sx - 52, 2), Math.max(width - 106, 2));
+
+  return (
+    <View style={[styles.readout, { left, backgroundColor: palette.tint }]}>
+      <Text style={[styles.readoutText, { color: palette.background }]}>
+        {formatTime(scrub.time)} · {scrub.h.toFixed(2)} m {scrub.rising ? '▲' : '▼'}
+      </Text>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   readout: {

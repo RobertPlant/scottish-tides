@@ -13,22 +13,22 @@ import { nearestStation } from '@/lib/geo';
 import { getCurrentCoords } from '@/lib/native-location';
 import { useSelectedStation } from '@/lib/selected-station';
 import { REGION_ORDER, type Station, STATIONS, stationById } from '@/lib/stations';
-import { RACES } from '@/lib/streams';
+import { RACES, type Race } from '@/lib/streams';
 
-export default function MapScreen() {
-  const sidePadding = useSidePadding();
-  const palette = usePalette();
-  const router = useRouter();
-  const { stationId, setStationId, favourites } = useSelectedStation();
+type Palette = ReturnType<typeof usePalette>;
+
+const listFavouriteStations = (favourites: readonly string[]) =>
+  favourites.map(id => stationById(id)).filter((station): station is Station => Boolean(station));
+
+const listRegionGroups = () =>
+  REGION_ORDER.map(region => ({
+    region,
+    items: STATIONS.filter(station => station.region === region),
+  })).filter(group => group.items.length > 0);
+
+const useFindNearest = (open: (id: string) => void) => {
   const [locating, setLocating] = useState(false);
   const [locErr, setLocErr] = useState<string | null>(null);
-
-  const open = (id: string) => {
-    setStationId(id);
-    // Station is a tab now - switch to it rather than pushing a stacked copy.
-    router.navigate({ pathname: '/station/[id]', params: { id } });
-  };
-  const openStream = (id: string) => router.push({ pathname: '/stream/[id]', params: { id } });
 
   const findNearest = async () => {
     setLocErr(null);
@@ -49,12 +49,23 @@ export default function MapScreen() {
     }
   };
 
-  const favStations = favourites.map(id => stationById(id)).filter((s): s is Station => Boolean(s));
+  return { locating, locErr, findNearest };
+};
 
-  const byRegion = REGION_ORDER.map(region => ({
-    region,
-    items: STATIONS.filter(s => s.region === region),
-  })).filter(g => g.items.length > 0);
+export default function MapScreen() {
+  const sidePadding = useSidePadding();
+  const palette = usePalette();
+  const router = useRouter();
+  const { stationId, setStationId, favourites } = useSelectedStation();
+  const favStations = listFavouriteStations(favourites);
+  const byRegion = listRegionGroups();
+
+  const open = (id: string) => {
+    setStationId(id);
+    // Station is a tab now - switch to it rather than pushing a stacked copy.
+    router.navigate({ pathname: '/station/[id]', params: { id } });
+  };
+  const openStream = (id: string) => router.push({ pathname: '/stream/[id]', params: { id } });
 
   return (
     <ScrollView contentContainerStyle={[styles.content, sidePadding]} style={{ backgroundColor: palette.background }}>
@@ -69,22 +80,7 @@ export default function MapScreen() {
         onSelectStream={openStream}
       />
 
-      <Pressable
-        onPress={findNearest}
-        accessibilityRole="button"
-        accessibilityLabel="Find tides near me"
-        accessibilityState={{ busy: locating }}
-        style={[styles.nearBtn, { borderColor: palette.border, backgroundColor: palette.surface }]}
-      >
-        <ThemedText style={{ color: palette.accent, fontWeight: '600' }}>
-          {locating ? 'Locating…' : '📍 Tides near me'}
-        </ThemedText>
-      </Pressable>
-      {locErr ? (
-        <ThemedText type="caption" style={{ color: palette.muted, marginTop: -8 }} accessibilityLiveRegion="polite">
-          {locErr}
-        </ThemedText>
-      ) : null}
+      <NearestButton palette={palette} open={open} />
 
       {favStations.length > 0 ? (
         <Group title="★ FAVOURITES" items={favStations} palette={palette} onOpen={open} />
@@ -94,49 +90,7 @@ export default function MapScreen() {
         <Group key={region} title={region.toUpperCase()} items={items} palette={palette} onOpen={open} />
       ))}
 
-      <View style={styles.group}>
-        <ThemedText type="caption" style={[styles.groupTitle, { color: palette.muted }]}>
-          ◆ TIDAL STREAMS
-        </ThemedText>
-        <Note tone="warn" gap={4}>
-          <ThemedText type="defaultSemiBold" style={{ color: palette.low }}>
-            ⚠ Estimates, not a tidal stream atlas
-          </ThemedText>
-          <ThemedText type="caption" style={{ color: palette.muted }}>
-            Slack times and rates are modelled from the tide and published peak figures. Timing and direction are
-            approximate. Verify against the pilot/atlas before committing. These races can kill.
-          </ThemedText>
-        </Note>
-        <Card gap={0} style={styles.list}>
-          {RACES.map((r, i) => (
-            <Pressable
-              key={r.id}
-              onPress={() => openStream(r.id)}
-              accessibilityRole="button"
-              accessibilityLabel={`${r.name}, ${r.area}, about ${r.springPeakKn} knots at springs`}
-              style={[
-                styles.row,
-                i < RACES.length - 1 && {
-                  borderBottomWidth: StyleSheet.hairlineWidth,
-                  borderColor: palette.border,
-                },
-              ]}
-            >
-              <View style={[styles.pin, { backgroundColor: palette.low }]}>
-                <ThemedText style={styles.pinText}>{i + 1}</ThemedText>
-              </View>
-              <View style={{ flex: 1 }}>
-                <ThemedText type="defaultSemiBold">{r.name}</ThemedText>
-                <ThemedText type="caption" style={{ color: palette.muted }}>
-                  {r.area}
-                </ThemedText>
-              </View>
-              <ThemedText style={[styles.rate, { color: palette.accent }]}>~{r.springPeakKn} kn</ThemedText>
-              <ThemedText style={{ color: palette.muted }}>›</ThemedText>
-            </Pressable>
-          ))}
-        </Card>
-      </View>
+      <TidalStreams palette={palette} onOpen={openStream} />
 
       <ThemedText type="caption" style={[styles.footer, { color: palette.muted }]}>
         More ports as the data is fitted. Each station is a small set of harmonic constituents bundled in the app, so
@@ -155,6 +109,88 @@ export default function MapScreen() {
   );
 }
 
+const NearestButton = ({ palette, open }: { palette: Palette; open: (id: string) => void }) => {
+  const { locating, locErr, findNearest } = useFindNearest(open);
+
+  return (
+    <>
+      <Pressable
+        onPress={findNearest}
+        accessibilityRole="button"
+        accessibilityLabel="Find tides near me"
+        accessibilityState={{ busy: locating }}
+        style={[styles.nearBtn, { borderColor: palette.border, backgroundColor: palette.surface }]}
+      >
+        <ThemedText style={{ color: palette.accent, fontWeight: '600' }}>
+          {locating ? 'Locating…' : '📍 Tides near me'}
+        </ThemedText>
+      </Pressable>
+      {locErr ? (
+        <ThemedText type="caption" style={{ color: palette.muted, marginTop: -8 }} accessibilityLiveRegion="polite">
+          {locErr}
+        </ThemedText>
+      ) : null}
+    </>
+  );
+};
+
+const TidalStreams = ({ palette, onOpen }: { palette: Palette; onOpen: (id: string) => void }) => (
+  <View style={styles.group}>
+    <ThemedText type="caption" style={[styles.groupTitle, { color: palette.muted }]}>
+      ◆ TIDAL STREAMS
+    </ThemedText>
+    <Note tone="warn" gap={4}>
+      <ThemedText type="defaultSemiBold" style={{ color: palette.low }}>
+        ⚠ Estimates, not a tidal stream atlas
+      </ThemedText>
+      <ThemedText type="caption" style={{ color: palette.muted }}>
+        Slack times and rates are modelled from the tide and published peak figures. Timing and direction are
+        approximate. Verify against the pilot/atlas before committing. These races can kill.
+      </ThemedText>
+    </Note>
+    <Card gap={0} style={styles.list}>
+      {RACES.map((race, order) => (
+        <RaceRow key={race.id} race={race} number={order + 1} palette={palette} onOpen={onOpen} />
+      ))}
+    </Card>
+  </View>
+);
+
+const RaceRow = ({
+  race,
+  number,
+  palette,
+  onOpen,
+}: {
+  race: Race;
+  number: number;
+  palette: Palette;
+  onOpen: (id: string) => void;
+}) => {
+  const isLast = number === RACES.length;
+
+  return (
+    <Pressable
+      onPress={() => onOpen(race.id)}
+      accessibilityRole="button"
+      accessibilityLabel={`${race.name}, ${race.area}, about ${race.springPeakKn} knots at springs`}
+      style={[styles.row, !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: palette.border }]}
+    >
+      <View style={[styles.pin, { backgroundColor: palette.low }]}>
+        <ThemedText style={styles.pinText}>{number}</ThemedText>
+      </View>
+      <View style={{ flex: 1 }}>
+        <ThemedText type="defaultSemiBold">{race.name}</ThemedText>
+        <ThemedText type="caption" style={{ color: palette.muted }}>
+          {race.area}
+        </ThemedText>
+      </View>
+      <ThemedText style={[styles.rate, { color: palette.accent }]}>~{race.springPeakKn} kn</ThemedText>
+      <ThemedText style={{ color: palette.muted }}>›</ThemedText>
+    </Pressable>
+  );
+};
+
 // Hoisted out of MapScreen: a component declared inside another component is a
 // new type on every render, so React unmounts and remounts the whole station
 // list (losing its scroll position and any pressed state) whenever the screen
@@ -167,7 +203,7 @@ function Row({
 }: {
   s: Station;
   last: boolean;
-  palette: ReturnType<typeof usePalette>;
+  palette: Palette;
   onOpen: (id: string) => void;
 }) {
   const { isFavourite, toggleFavourite } = useSelectedStation();
@@ -224,7 +260,7 @@ function Group({
 }: {
   title: string;
   items: Station[];
-  palette: ReturnType<typeof usePalette>;
+  palette: Palette;
   onOpen: (id: string) => void;
 }) {
   return (
