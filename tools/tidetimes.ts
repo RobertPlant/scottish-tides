@@ -121,6 +121,10 @@ export const median = (xs: number[]) => {
   return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
 };
 
+/** List Days: every `step`th day from `from`, `days` days long. */
+export const listDays = (from: string, days: number, step: number) =>
+  Array.from({ length: Math.ceil(days / step) }, (_, offset) => ymdAddDays(from, offset * step));
+
 /** The nearest event of `r`'s type, and how many minutes after `r` it is. */
 export function nearestSameType<E extends RefEvent | TideEvent>(
   r: RefEvent,
