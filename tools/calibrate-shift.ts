@@ -28,12 +28,16 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { getDayRange, ukDayStartFromYmd, ukEndOfDay, ymdAddDays, ymdInUk } from '../apps/mobile/lib/datetime';
-import { STATIONS } from '../apps/mobile/lib/stations';
-import { getHeightMap, getMapCrossing, getTurnGap } from '../apps/mobile/lib/tides';
-import { mean, median, nearestSameType, type RefEvent, reference, SLUGS } from './tidetimes';
+import { type Station, STATIONS } from '../apps/mobile/lib/stations';
+import { getHeightMap, getMapCrossing, getTurnGap, type Shift, type TideEventType } from '../apps/mobile/lib/tides';
+import { listDays, mean, median, nearestSameType, type RefEvent, reference, SLUGS } from './tidetimes';
 
 type Line = { scale: number; offset: number };
 type Pair = { base: number; ref: number };
+
+type CalibrationMatch = Pair & { type: TideEventType; minutes: number };
+
+type SecondaryPort = { station: Station; shift: Shift; slug: string; baseSlug: string };
 
 // Matches further than this from the current shift are a different turn of the tide (or a
 // double high water), not a calibration signal.
@@ -99,8 +103,8 @@ const fitHeightMaps = (
 const sumAbsError = (pairs: Pair[], line: Line) =>
   pairs.reduce((sum, pair) => sum + Math.abs(line.offset + line.scale * pair.base - pair.ref), 0);
 
-async function main() {
-  const { values } = parseArgs({
+const parseOptions = () =>
+  parseArgs({
     options: {
       station: { type: 'string', default: 'oban' },
       from: { type: 'string', default: '2025-10-01' },
@@ -108,106 +112,162 @@ async function main() {
       step: { type: 'string', default: '1' },
       write: { type: 'boolean', default: false },
     },
-  });
-  const station = STATIONS.find(s => s.id === values.station);
-  const slug = SLUGS[values.station];
+  }).values;
+
+const findSecondaryPort = (stationId: string): SecondaryPort => {
+  const station = STATIONS.find(candidate => candidate.id === stationId);
+  const slug = SLUGS[stationId];
   const baseSlug = SLUGS[station?.shift?.based_on?.toLowerCase() ?? ''];
   if (!station?.shift || !slug || !baseSlug) {
-    throw new Error(`${values.station} isn't a secondary port with tidetimes pages for both ports`);
+    throw new Error(`${stationId} isn't a secondary port with tidetimes pages for both ports`);
   }
 
-  const high: number[] = [];
-  const low: number[] = [];
-  const pairs: { type: 'high' | 'low'; base: number; ref: number }[] = [];
-  let dropped = 0;
-  const used: string[] = [];
-  const days = Number(values.days);
-  for (let i = 0; i < days; i += Number(values.step)) {
-    const ymd = ymdAddDays(values.from, i);
-    const refs = await reference(slug, ymd);
-    // The base port's neighbouring days too, for events near midnight.
-    const baseDays: (RefEvent[] | null)[] = [];
-    for (const n of [-1, 0, 1]) {
-      baseDays.push(await reference(baseSlug, ymdAddDays(ymd, n)));
-    }
-    if (!refs || !baseDays[1]) {
-      continue;
-    }
-    used.push(ymd);
-    const baseEvents = baseDays.flatMap(d => d ?? []);
-    for (const r of refs) {
-      const near = nearestSameType(r, baseEvents);
-      // Centred on the current shift, so a port well over OUTLIER_MIN from its base still matches.
-      const expected = r.type === 'high' ? station.shift.hw_time_min : station.shift.lw_time_min;
-      if (!near || Math.abs(-near.d - expected) > OUTLIER_MIN) {
-        dropped++;
-        continue;
-      }
-      // Shift minutes are reference − base, so the sign flips from `d`.
-      (r.type === 'high' ? high : low).push(-near.d);
-      pairs.push({ type: r.type, base: near.e.height, ref: r.height });
-    }
+  return { station, shift: station.shift, slug, baseSlug };
+};
+
+// The base port's neighbouring days too, for events near midnight.
+const loadCalibrationDay = async (port: SecondaryPort, ymd: string) => {
+  const refs = await reference(port.slug, ymd);
+  const baseDays = await Array.fromAsync([-1, 0, 1], offset => reference(port.baseSlug, ymdAddDays(ymd, offset)));
+
+  return { ymd, refs, baseDays };
+};
+
+const matchToBase = (ref: RefEvent, baseEvents: RefEvent[], shift: Shift): CalibrationMatch | null => {
+  const near = nearestSameType(ref, baseEvents);
+  // Centred on the current shift, so a port well over OUTLIER_MIN from its base still matches.
+  const expected = ref.type === 'high' ? shift.hw_time_min : shift.lw_time_min;
+  const isOutlier = !near || Math.abs(-near.d - expected) > OUTLIER_MIN;
+  if (isOutlier) {
+    return null;
   }
 
+  // Shift minutes are reference − base, so the sign flips from `d`.
+  return { type: ref.type, minutes: -near.d, base: near.e.height, ref: ref.height };
+};
+
+const collectMatches = async (port: SecondaryPort, days: string[]) => {
+  const loaded = await Array.fromAsync(days, ymd => loadCalibrationDay(port, ymd));
+  const usable = loaded.flatMap(day => (day.refs && day.baseDays[1] ? [{ ...day, refs: day.refs }] : []));
+  const matches = usable.flatMap(day =>
+    day.refs.map(ref =>
+      matchToBase(
+        ref,
+        day.baseDays.flatMap(baseDay => baseDay ?? []),
+        port.shift,
+      ),
+    ),
+  );
+  const matched = matches.filter(match => match !== null);
+
+  return {
+    used: usable.map(day => day.ymd),
+    high: matched.filter(match => match.type === 'high').map(match => match.minutes),
+    low: matched.filter(match => match.type === 'low').map(match => match.minutes),
+    pairs: matched,
+    dropped: matches.length - matched.length,
+  };
+};
+
+const fitShift = (station: Station, pairs: CalibrationMatch[], high: number[], low: number[]) => {
   const highPairs = pairs.filter(pair => pair.type === 'high');
   const lowPairs = pairs.filter(pair => pair.type === 'low');
   const { minYmd, maxYmd } = getDayRange(ymdInUk(new Date()));
   const gap = getTurnGap(station.data, ukDayStartFromYmd(minYmd), ukEndOfDay(ukDayStartFromYmd(maxYmd)));
-  const { hw: hwFit, lw: lwFit, pinnedAt } = fitHeightMaps(highPairs, lowPairs, gap);
-  const n = pairs.length;
-  const heightErr = (hw: Line, lw: Line) => (sumAbsError(highPairs, hw) + sumAbsError(lowPairs, lw)) / n;
-  const timeErr = (xs: number[], m: number) => xs.reduce((a, x) => a + Math.abs(x - m), 0) / xs.length;
-
+  const { hw, lw, pinnedAt } = fitHeightMaps(highPairs, lowPairs, gap);
   const fit = {
     hw_time_min: Math.round(median(high)),
     lw_time_min: Math.round(median(low)),
-    height_scale: Number(hwFit.scale.toFixed(3)),
-    height_offset_m: Number(hwFit.offset.toFixed(3)),
-    lw_height_scale: Number(lwFit.scale.toFixed(3)),
-    lw_height_offset_m: Number(lwFit.offset.toFixed(3)),
+    height_scale: Number(hw.scale.toFixed(3)),
+    height_offset_m: Number(hw.offset.toFixed(3)),
+    lw_height_scale: Number(lw.scale.toFixed(3)),
+    lw_height_offset_m: Number(lw.offset.toFixed(3)),
   };
-  const cur = station.shift;
-  const curLw = getHeightMap(cur, 'low');
-  console.log(
-    `${station.name} from ${station.shift.based_on}, ${used.length} days ${used[0]} to ${used.at(-1)}: ${high.length} HW + ${low.length} LW matched, ${dropped} dropped (>${OUTLIER_MIN} min or unmatched)\n`,
-  );
-  if (pinnedAt !== undefined) {
-    const free = getMapCrossing(fitLine(highPairs), fitLine(lowPairs))?.toFixed(3);
-    console.log(
-      `HW and LW maps crossed at ${free} m, outside ${station.shift.based_on}'s turns (${gap.maxLow.toFixed(3)} to ${gap.minHigh.toFixed(3)} m): refitted through ${pinnedAt.toFixed(3)} m\n`,
-    );
-  }
-  console.log('                  current     fit');
-  console.log(`hw_time_min   ${String(cur.hw_time_min).padStart(10)}${String(fit.hw_time_min).padStart(8)}`);
-  console.log(`lw_time_min   ${String(cur.lw_time_min).padStart(10)}${String(fit.lw_time_min).padStart(8)}`);
-  console.log(`height_scale  ${String(cur.height_scale).padStart(10)}${String(fit.height_scale).padStart(8)}`);
-  console.log(`height_offset ${String(cur.height_offset_m).padStart(10)}${String(fit.height_offset_m).padStart(8)}`);
-  console.log(`lw_scale      ${String(curLw.scale).padStart(10)}${String(fit.lw_height_scale).padStart(8)}`);
-  console.log(`lw_offset     ${String(curLw.offset).padStart(10)}${String(fit.lw_height_offset_m).padStart(8)}`);
-  console.log(
-    `\nmean |error|: HW ${timeErr(high, cur.hw_time_min).toFixed(1)} -> ${timeErr(high, fit.hw_time_min).toFixed(1)} min, ` +
-      `LW ${timeErr(low, cur.lw_time_min).toFixed(1)} -> ${timeErr(low, fit.lw_time_min).toFixed(1)} min, ` +
-      `height ${heightErr(getHeightMap(cur, 'high'), curLw).toFixed(3)} -> ${heightErr(hwFit, lwFit).toFixed(3)} m`,
-  );
 
-  if (values.write) {
-    const file = path.join(
-      import.meta.dirname,
-      '..',
-      'apps',
-      'mobile',
-      'assets',
-      'data',
-      `${station.id.replaceAll('-', '_')}_from_${station.shift.based_on?.toLowerCase()}.json`,
-    );
-    const json = JSON.parse(readFileSync(file, 'utf8'));
-    Object.assign(json, fit, {
-      calibrated_from: `tidetimes.org.uk ${station.name} vs ${station.shift.based_on}, ${used[0]} to ${used.at(-1)} (every ${values.step} day(s), ${n} events) via tools/calibrate-shift.ts`,
-      calibrated_on: ymdInUk(new Date()),
-    });
-    writeFileSync(file, `${JSON.stringify(json, null, 2)}\n`);
-    console.log(`\nwrote ${path.relative(process.cwd(), file)}`);
+  return { fit, hw, lw, pinnedAt, gap, highPairs, lowPairs };
+};
+
+const getTimeError = (minutes: number[], shiftMin: number) =>
+  minutes.reduce((sum, minute) => sum + Math.abs(minute - shiftMin), 0) / minutes.length;
+
+const printPinnedNote = (port: SecondaryPort, fitted: ReturnType<typeof fitShift>) => {
+  if (fitted.pinnedAt === undefined) {
+    return;
   }
-}
+
+  const free = getMapCrossing(fitLine(fitted.highPairs), fitLine(fitted.lowPairs))?.toFixed(3);
+  const { maxLow, minHigh } = fitted.gap;
+  console.log(
+    `HW and LW maps crossed at ${free} m, outside ${port.shift.based_on}'s turns (${maxLow.toFixed(3)} to ${minHigh.toFixed(3)} m): refitted through ${fitted.pinnedAt.toFixed(3)} m\n`,
+  );
+};
+
+const printReport = (
+  port: SecondaryPort,
+  matches: Awaited<ReturnType<typeof collectMatches>>,
+  fitted: ReturnType<typeof fitShift>,
+) => {
+  const { station, shift } = port;
+  const { used, high, low, dropped } = matches;
+  const { fit, highPairs, lowPairs } = fitted;
+  const shiftLw = getHeightMap(shift, 'low');
+  const getHeightError = (hw: Line, lw: Line) =>
+    (sumAbsError(highPairs, hw) + sumAbsError(lowPairs, lw)) / matches.pairs.length;
+
+  console.log(
+    `${station.name} from ${shift.based_on}, ${used.length} days ${used[0]} to ${used.at(-1)}: ${high.length} HW + ${low.length} LW matched, ${dropped} dropped (>${OUTLIER_MIN} min or unmatched)\n`,
+  );
+  printPinnedNote(port, fitted);
+  console.log('                  current     fit');
+  console.log(`hw_time_min   ${String(shift.hw_time_min).padStart(10)}${String(fit.hw_time_min).padStart(8)}`);
+  console.log(`lw_time_min   ${String(shift.lw_time_min).padStart(10)}${String(fit.lw_time_min).padStart(8)}`);
+  console.log(`height_scale  ${String(shift.height_scale).padStart(10)}${String(fit.height_scale).padStart(8)}`);
+  console.log(`height_offset ${String(shift.height_offset_m).padStart(10)}${String(fit.height_offset_m).padStart(8)}`);
+  console.log(`lw_scale      ${String(shiftLw.scale).padStart(10)}${String(fit.lw_height_scale).padStart(8)}`);
+  console.log(`lw_offset     ${String(shiftLw.offset).padStart(10)}${String(fit.lw_height_offset_m).padStart(8)}`);
+  console.log(
+    `\nmean |error|: HW ${getTimeError(high, shift.hw_time_min).toFixed(1)} -> ${getTimeError(high, fit.hw_time_min).toFixed(1)} min, ` +
+      `LW ${getTimeError(low, shift.lw_time_min).toFixed(1)} -> ${getTimeError(low, fit.lw_time_min).toFixed(1)} min, ` +
+      `height ${getHeightError(getHeightMap(shift, 'high'), shiftLw).toFixed(3)} -> ${getHeightError(fitted.hw, fitted.lw).toFixed(3)} m`,
+  );
+};
+
+const writeShift = (
+  port: SecondaryPort,
+  fit: ReturnType<typeof fitShift>['fit'],
+  used: string[],
+  step: string,
+  events: number,
+) => {
+  const { station, shift } = port;
+  const file = path.join(
+    import.meta.dirname,
+    '..',
+    'apps',
+    'mobile',
+    'assets',
+    'data',
+    `${station.id.replaceAll('-', '_')}_from_${shift.based_on?.toLowerCase()}.json`,
+  );
+  const calibratedFrom = `tidetimes.org.uk ${station.name} vs ${shift.based_on}, ${used[0]} to ${used.at(-1)} (every ${step} day(s), ${events} events) via tools/calibrate-shift.ts`;
+  const stored = JSON.parse(readFileSync(file, 'utf8'));
+  const updated = { ...stored, ...fit, calibrated_from: calibratedFrom, calibrated_on: ymdInUk(new Date()) };
+
+  writeFileSync(file, `${JSON.stringify(updated, null, 2)}\n`);
+  console.log(`\nwrote ${path.relative(process.cwd(), file)}`);
+};
+
+const main = async () => {
+  const options = parseOptions();
+  const port = findSecondaryPort(options.station);
+  const days = listDays(options.from, Number(options.days), Number(options.step));
+  const matches = await collectMatches(port, days);
+  const fitted = fitShift(port.station, matches.pairs, matches.high, matches.low);
+
+  printReport(port, matches, fitted);
+  if (options.write) {
+    writeShift(port, fitted.fit, matches.used, options.step, matches.pairs.length);
+  }
+};
 
 void main();
