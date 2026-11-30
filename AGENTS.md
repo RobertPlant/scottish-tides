@@ -138,7 +138,8 @@ that path. Biome formats and checks from the root (`npm run check`, CI runs `bio
 - A union of strings, not a bare `true`/`false` argument. An object with named fields past two return values.
 - `lib/` is pure: data in, new data out. AsyncStorage, the router and the DOM belong in screens, components
   and hooks.
-- Functions under ~50 lines (Biome warns). Screens and charts that are longer get split as they're touched.
+- Functions under 50 lines (`noExcessiveLinesPerFunction`). Split a long screen or chart into hooks and small
+  components, and move its maths into `lib/` where a test can reach it.
 - Name conditions before branching on them: `const isToday = ymd === todayYmd;` then `if (isToday) {`.
   Guard clauses up front, then the happy path, with a blank line before the final `return`.
 - A function's name is a verb and its object (`getUrlDay`, `classifyDay`, `parseYmd`), not a noun
