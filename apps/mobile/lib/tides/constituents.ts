@@ -270,11 +270,7 @@ export const noaa: Constituent[] = [
 ];
 
 /** name -> constituent, including Z0 (the datum mean). */
-export const NAME2CONST: Record<string, Constituent> = (() => {
-  const m: Record<string, Constituent> = {};
-  for (const c of noaa) {
-    m[c.name] = c;
-  }
-  m.Z0 = _Z0;
-  return m;
-})();
+export const NAME2CONST = new Map<string, Constituent>([
+  ...noaa.map(constituent => [constituent.name, constituent] as const),
+  ['Z0', _Z0],
+]);

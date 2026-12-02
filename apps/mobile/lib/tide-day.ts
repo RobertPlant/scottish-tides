@@ -5,7 +5,7 @@ import { ukEndOfDay } from '@/lib/datetime';
 import type { Station } from '@/lib/stations';
 import { getHeightMap, heightSeries, predictExtrema, shiftHeight, type TideEvent } from '@/lib/tides';
 
-const COEF_REFS = coefficientRefs as Record<string, { springRef: number; neapRef: number }>;
+const COEF_REFS = new Map(Object.entries(coefficientRefs));
 
 function dayWindow(dayStart: Date): { from: Date; to: Date } {
   return { from: dayStart, to: ukEndOfDay(dayStart) };
@@ -59,12 +59,12 @@ export interface TidalStats {
  * Secondary ports multiply both by the mean of their high and low water height scales.
  */
 export function tidalStats(station: Station): TidalStats {
-  const ref = COEF_REFS[station.data.station];
+  const ref = COEF_REFS.get(station.data.station);
   if (!ref) {
     throw new Error(`no coefficient ref for ${station.data.station}, run tools/gen-coefficient-refs.ts`);
   }
 
-  // ponytail: mean of the HW and LW scales, off by ~0.1 m on a split shift; use absolute spring/neap levels if that shows
+  // mean of the HW and LW scales, off by ~0.1 m on a split shift; use absolute spring/neap levels if that shows
   const rangeScale = station.shift
     ? (getHeightMap(station.shift, 'high').scale + getHeightMap(station.shift, 'low').scale) / 2
     : 1;

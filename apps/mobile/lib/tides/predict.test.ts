@@ -91,3 +91,9 @@ for (const w of reference.windows) {
     }
   });
 }
+
+test('a constituent named after an object property is still unknown', () => {
+  const tide = new Tide({ station: 'Nowhere', constituents: [{ name: 'constructor', amplitude: 1, phase: 0 }] });
+
+  assert.throws(() => tide.heightsAt([new Date('2026-01-01T00:00Z')]), /Unknown constituent: constructor/);
+});

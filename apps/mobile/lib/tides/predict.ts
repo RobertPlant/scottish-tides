@@ -127,7 +127,7 @@ export class Tide {
   private prepare(t0: Date): Prepared[] {
     const a0 = astro(t0);
     return this.model.map(({ name, amplitude, phase }) => {
-      const c = NAME2CONST[name];
+      const c = NAME2CONST.get(name);
       if (!c) {
         throw new Error(`Unknown constituent: ${name}`);
       }
