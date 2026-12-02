@@ -59,7 +59,7 @@ export function sunTimes(date: Date, lat: number, lon: number): SunTimes {
   };
 }
 
-export interface MoonInfo {
+interface MoonInfo {
   phase: number; // 0=new, 0.5=full, [0,1)
   illumination: number; // 0..1 fraction lit
   name: string;

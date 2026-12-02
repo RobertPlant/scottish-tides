@@ -4,9 +4,9 @@
 import type { SunTimes } from '@/lib/astronomy';
 import type { TideEvent } from '@/lib/tides';
 
-export type CurvePoint = { t: number; h: number };
+type CurvePoint = { t: number; h: number };
 
-export type HeightAxis = { yMin: number; yMax: number; decimals: number; yTicks: number[] };
+type HeightAxis = { yMin: number; yMax: number; decimals: number; yTicks: number[] };
 
 export type Daylight = { dayBand: { x0: number; x1: number } | null; dayEdges: number[] };
 

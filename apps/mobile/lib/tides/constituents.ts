@@ -229,7 +229,7 @@ const _M6 = new CompoundConstituent('M6', [[_M2, 3]]);
 const _S6 = new CompoundConstituent('S6', [[_S2, 3]]);
 const _M8 = new CompoundConstituent('M8', [[_M2, 4]]);
 
-export const noaa: Constituent[] = [
+const noaa: Constituent[] = [
   _M2,
   _S2,
   _N2,

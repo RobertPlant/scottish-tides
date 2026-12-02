@@ -44,7 +44,7 @@ export const REGION_ORDER = [
   'East Coast',
 ] as const;
 
-export type Region = (typeof REGION_ORDER)[number];
+type Region = (typeof REGION_ORDER)[number];
 
 export interface Station {
   id: string;

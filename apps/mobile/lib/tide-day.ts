@@ -148,7 +148,7 @@ export function classifyDay(
  * Continuous sea level for a station over an arbitrary window (secondary ports
  * get the warped shift, see `shiftCurve`).
  */
-export function seaLevelSeries(station: Station, from: Date, to: Date): { time: Date; height: number }[] {
+function seaLevelSeries(station: Station, from: Date, to: Date): { time: Date; height: number }[] {
   const { shift } = station;
   if (!shift) {
     return heightSeries(station.data, from, to);
