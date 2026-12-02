@@ -161,9 +161,9 @@ for (const poly of polys) {
     }
   }
 }
-rings.sort((a, b) => b.length - a.length);
+const sortedRings = rings.toSorted((a, b) => b.length - a.length);
 
-const bad = rings.filter(selfIntersects).length;
+const bad = sortedRings.filter(selfIntersects).length;
 if (bad > 0) {
   console.warn(`WARNING: ${bad} ring(s) still self-intersect after simplification`);
 }
@@ -177,5 +177,5 @@ const out = path.join(
   'data',
   'scotland-coast.json',
 );
-writeFileSync(out, JSON.stringify(rings));
-console.log(`wrote ${rings.length} rings, ${rings.reduce((a, r) => a + r.length, 0)} points`);
+writeFileSync(out, JSON.stringify(sortedRings));
+console.log(`wrote ${sortedRings.length} rings, ${sortedRings.reduce((a, r) => a + r.length, 0)} points`);
