@@ -35,6 +35,9 @@ export const SLUGS: Record<string, string | null> = {
   plockton: 'plockton',
   achiltibuie: 'tanera-mor',
   lochinver: 'loch-inver',
+  'tarbert-harris': 'e-loch-tarbert',
+  lochmaddy: 'loch-maddy',
+  castlebay: 'castle-bay',
 };
 
 const CACHE = path.join(import.meta.dirname, '.cache', 'tidetimes');
