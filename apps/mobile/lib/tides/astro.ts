@@ -7,7 +7,7 @@
 // All angles are in degrees unless noted. `value` is the angle at time t;
 // `speed` is its time-derivative in degrees/hour (null where unused).
 
-export type AstroParam = { value: number; speed: number | null };
+type AstroParam = { value: number; speed: number | null };
 export type Astro = Record<string, AstroParam>;
 
 const d2r = Math.PI / 180.0;

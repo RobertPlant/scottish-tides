@@ -114,7 +114,8 @@ that path. Biome formats and checks from the root (`npm run check`, CI runs `bio
 - Never nest ternaries, in JSX included. Use early returns or a small render helper. Biome's
   `noNestedTernary` enforces it.
 - `async`/`await`, never `.then()`. Every promise is awaited, returned or `void`ed (`noFloatingPromises`).
-- Braces on every `if`, `for` and `while`, one-liners included (`useBlockStatements`).
+- Braces on every `if`, `for` and `while`, one-liners included (`useBlockStatements`), with the body on its own line.
+  A `case` body gets braces and its own lines too, never `case 'a': { return x; }`.
 - `const`, not `let`, unless there's truly no other way. Pick a value with a small helper and early returns,
   not a default that gets reassigned.
 - Never mutate what a function is given, and never change a value once it's made: no `.sort()`, `push` or
@@ -123,19 +124,30 @@ that path. Biome formats and checks from the root (`npm run check`, CI runs `bio
 - Functional by preference: `map`/`filter`/`flatMap`, `Object.fromEntries` over loops that `push`.
 - Hermes has no `toSorted` or `Map.groupBy`. In app code, `.sort()` the copy the function has just made (after a `map`
   or `[...STATIONS]`) and group with a loop filling a local Map, each with a one-line note:
-  `// sort, not toSorted - Hermes doesn't have it`. `tools/` runs on Node, which has both.
+  `// sort, not toSorted - Hermes doesn't have it`. `tools/` runs on Node, so it uses `toSorted()` and `Map.groupBy`.
 - No index loops (`for (let i = 0; ...)`) in new code. Doing something n times is
   `for (const _ of Array.from({ length: n }))`, searching a range is `Array.from` then `find`. The engine's hot loops
   (`lib/tides/`) may stay, with a one-line note.
 - Never call a function looked up by a key (`handlers[type]()`). Write the `if`s or a `switch` out, with a `never`
   check on a union.
 - One `await` per line, never inside an expression. Work out the values together, a blank line, then the effects.
-- A library over hand-rolled parsing, one already installed first. One helper per job: find the first copy before
-  writing a second.
+- A library over hand-rolled parsing, one already installed first. Dates come from `Temporal` or `date-fns`, not
+  hand-written maths (check Hermes has `Temporal` before using it in app code).
+- One helper per job, shared at the third copy: two copies are fine, the third means finding the others and making
+  them one function. A helper that's only a template string isn't worth it, write the string out.
 - Stored data is parsed into a type as it's read. A stored list drops only the records that fail their check,
   logging each, never the whole value.
 - Errors keep their `cause`, caught errors are `unknown`, and nothing is dropped by an empty `catch {}` without a
   comment saying why it can't matter.
+- A `Map` for keys that come from data (station ids, constituent names): a plain object finds `constructor` and
+  the rest on its prototype. Objects are for keys written in the code.
+- No fallbacks the types rule out: a `?? 0` or `?? ''` on a value the type says is always there never runs. Drop
+  it, or fix the type.
+- Export only what another file uses, and delete what nothing uses. No wrappers that hide nothing: a function that
+  passes its arguments straight on goes, and the callers call the real thing.
+- Users never see raw error text or a stack. Catch at the screen, show a plain sentence, and log the error there.
+- Required config is read at start, with one error naming everything missing. The app has none today (everything
+  is bundled), so this is for when that changes.
 - A union of strings, not a bare `true`/`false` argument. An object with named fields past two return values.
 - `lib/` is pure: data in, new data out. AsyncStorage, the router and the DOM belong in screens, components
   and hooks.
@@ -157,5 +169,14 @@ that path. Biome formats and checks from the root (`npm run check`, CI runs `bio
   code. Docblocks only on exported functions, a title line and one sentence.
 - No em-dashes anywhere, comments or copy. Use a hyphen, comma or full stop. UI copy changes go in their own PR,
   with any e2e assertion that quotes them.
+- One early return per screen state (loading, empty, list), never a ternary chain in the JSX.
+- Hooks are `use...`, the one exception to the verb naming rule. `useMemo` only for work that's expensive, or a
+  value whose identity a dependency list needs, not by default.
+- Buttons that only show an icon get an `accessibilityLabel`, a selectable one an `accessibilityState`, and an
+  outcome is announced, not only shown.
+- Tests are named for what they show (`test('keeps the stored order')`), never `'should ...'`.
+- Every new test fails with its line broken: break the line it covers and see it go red before keeping it.
+- A rule written in two places gets a test that the two agree, over every input, never against a third copy in the
+  test. The engine against `tides.py` is the one here (`test:engine`).
 - An engine change keeps `npm run test:engine` green (see above), and its test has to fail when the change is
   reverted.

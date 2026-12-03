@@ -219,13 +219,13 @@ export interface StreamSample {
   rate: number;
 }
 
-export interface StreamPeak {
+interface StreamPeak {
   time: Date;
   rate: number; // signed
   dirName: string;
 }
 
-export interface StreamDay {
+interface StreamDay {
   samples: StreamSample[];
   slacks: Date[];
   peaks: StreamPeak[];

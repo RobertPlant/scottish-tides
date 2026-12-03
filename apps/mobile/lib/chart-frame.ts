@@ -9,7 +9,7 @@ import { formatHour } from '@/lib/datetime';
 
 export const CHART_PAD = { left: 30, right: 10, top: 14, bottom: 22 } as const;
 
-export interface ChartFrame {
+interface ChartFrame {
   plotW: number;
   plotH: number;
   /** Map a time (ms) to an x pixel. */

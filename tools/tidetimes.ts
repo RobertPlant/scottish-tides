@@ -120,7 +120,7 @@ export async function reference(slug: string, ymd: string): Promise<RefEvent[] |
 export const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / xs.length;
 
 export const median = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
+  const s = xs.toSorted((a, b) => a - b);
   return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
 };
 
@@ -136,5 +136,5 @@ export function nearestSameType<E extends RefEvent | TideEvent>(
   return events
     .filter(e => e.type === r.type)
     .map(e => ({ e, d: (e.time.getTime() - r.time.getTime()) / 60_000 }))
-    .sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0];
+    .toSorted((a, b) => Math.abs(a.d) - Math.abs(b.d))[0];
 }

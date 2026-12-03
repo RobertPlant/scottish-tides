@@ -4,11 +4,11 @@ export type MapView = {
   y: number;
 };
 
-export type MapSize = { w: number; h: number };
+type MapSize = { w: number; h: number };
 
 export type Point = { x: number; y: number };
 
-export const MAX_ZOOM = 8;
+const MAX_ZOOM = 8;
 
 export const clamp = (value: number, lo: number, hi: number) => Math.min(Math.max(value, lo), hi);
 

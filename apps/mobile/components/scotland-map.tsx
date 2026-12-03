@@ -18,7 +18,7 @@ import { clampMapView, findNearestMarker, type MapView, type Point, zoomMapView 
 import type { Station } from '@/lib/stations';
 
 /** A tidal-race marker: shown as a numbered diamond, tied to a numbered list. */
-export interface StreamMarker {
+interface StreamMarker {
   id: string;
   name: string;
   lat: number;

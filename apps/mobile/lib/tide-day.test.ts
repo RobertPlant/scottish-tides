@@ -80,6 +80,14 @@ test('tidalStats scales by the secondary-port height scale', () => {
   assert.ok(Math.abs(scaled.neapRange - base.neapRange * oban.shift.height_scale) < 1e-9);
 });
 
+test('a station named after an object property has no coefficient ref', () => {
+  const [station] = STATIONS;
+  assert.ok(station);
+  const misnamed = { ...station, data: { ...station.data, station: 'constructor' } };
+
+  assert.throws(() => tidalStats(misnamed), /no coefficient ref for constructor/);
+});
+
 test("a secondary port's day holds exactly its own events", () => {
   const oban = stationById('oban');
   assert.ok(oban);

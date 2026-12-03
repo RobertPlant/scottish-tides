@@ -13,7 +13,7 @@ export interface TideEvent {
   type: TideEventType;
 }
 
-export interface ConstituentJSON {
+interface ConstituentJSON {
   name: string;
   amplitude: number;
   phase: number;
@@ -57,7 +57,7 @@ export const getHeightMap = (shift: Shift, type: TideEventType): { scale: number
 };
 
 /** A base-port high or low water's height as the secondary port sees it. */
-export const shiftEventHeight = (height: number, shift: Shift, type: TideEventType): number => {
+const shiftEventHeight = (height: number, shift: Shift, type: TideEventType): number => {
   const { scale, offset } = getHeightMap(shift, type);
 
   return offset + scale * height;
@@ -127,7 +127,7 @@ export class Tide {
   private prepare(t0: Date): Prepared[] {
     const a0 = astro(t0);
     return this.model.map(({ name, amplitude, phase }) => {
-      const c = NAME2CONST[name];
+      const c = NAME2CONST.get(name);
       if (!c) {
         throw new Error(`Unknown constituent: ${name}`);
       }
