@@ -110,6 +110,7 @@ From `~/projects/code-styles` (README + `typescript.md`), copied here because cl
 that path. Biome formats and checks from the root (`npm run check`, CI runs `biome ci apps/mobile tools`).
 
 - 120 columns, single quotes, semicolons, trailing commas, `x => ...` with no brackets on one arg.
+- Markdown prose wraps at 80 columns. Tables, headings, URLs and code blocks stay on one line.
 - Never nest ternaries, in JSX included. Use early returns or a small render helper. Biome's
   `noNestedTernary` enforces it.
 - `async`/`await`, never `.then()`. Every promise is awaited, returned or `void`ed (`noFloatingPromises`).

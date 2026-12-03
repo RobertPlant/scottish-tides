@@ -1,110 +1,79 @@
 # Scottish Tides
 
-Offline tide predictions for Scotland — a website and mobile app (iOS / Android /
-web) built with [Expo](https://expo.dev). **No backend, no paywall, no network
-required to compute a tide.**
+Offline tide predictions for Scottish ports, as a website and an Expo app for
+iOS, Android and the web, with no backend, no paywall and no network needed.
 
-Most tide websites charge to look at future dates. They don't have to: tides are
-deterministic. The water level at a place is the sum of ~30–40 sinusoidal
-*harmonic constituents* (M2, S2, K1, O1, …), each with a fixed amplitude and
-phase for that location. Fit those constituents once from observed water levels
-and you can predict any date, forwards or backwards, forever — on-device, offline.
+Tides are deterministic: the water level at a port is the sum of 30-40
+harmonic constituents, each with a fixed amplitude and phase. The app ships
+those constituents, fitted from open UK gauge data, and works out any date,
+forwards or backwards, on the device.
 
-This app ships the fitted constituents for a set of Scottish ports and evaluates
-them in the browser / on the phone. The only thing that isn't free is the
-*observations*, and UK gauge data is open (British Oceanographic Data Centre).
+## Prerequisites
 
-## What it does
+- [devenv](https://devenv.sh) (Nix), which brings Node, Biome, the Playwright
+  browsers and the Android SDK, to build it yourself
 
-- **High / low water** times and heights for any date at each station.
-- **Tide curve** — continuous height-vs-time for the day; tap to read the level
-  at any moment.
-- **Now / next** — at a glance: rising or falling, and the next turn.
-- **Spring/neap + 7-day overview** — the day's range and a week ahead.
-- **Water-level windows** — when the water is above/below a chosen height
-  (slipways, drying rocks, causeways).
-- **Sun & moon** — daylight window and moon phase for the day.
-- **Station map** — a real coastline; pick a port around Scotland.
-- **Tidal streams (estimates)** — slack times and a flood/ebb curve for the
-  famous races (Pentland Firth, Corryvreckan…), modelled from the tide + a
-  published peak rate. A planning aid only — see the warning below.
-- **Installable & offline** — add to your home screen; after one visit it works
-  with no signal (a service worker caches everything). Built for the coast.
+## Installation
 
-All heights are referenced to **Admiralty Chart Datum**, so they match printed
-charts and tide tables.
+### Via the web
 
-## What it is NOT
+Open https://tides.robertplant.io/ and add it to your home screen. After one
+visit it works with no signal.
 
-⚠️ The station predictions are **water levels (height), not tidal streams.**
+### Via git
 
-The **Streams** section gives *estimated* slack times and rates for the famous
-races (Pentland Firth, Corryvreckan, Falls of Lora…), but it is a **simplified
-model** — slack timing and direction are approximate and the peak rates are
-*published* figures, not an Admiralty stream atlas. **Verify against the pilot
-and the tidal stream atlas before committing.** These races (Corryvreckan, the
-Pentland Firth) can kill; this app is a planning aid, never a navigation source.
-
-Predictions are *astronomical* only: they do not include weather (surge), so a
-deep low or a strong onshore gale can shift real levels by half a metre or more.
-
-## How the predictions are made
-
-The constituents are fitted offline by the harmonic-analysis pipeline in
-[`tools/`](tools/) (a thin wrapper around the same maths used by
-`scripts/tides.py`). Each station is a small JSON file of `{name, amplitude,
-phase}` constituents plus its datum and provenance. See
-[`docs/adding-a-station.md`](docs/adding-a-station.md).
-
-The on-device predictor is a faithful TypeScript port of that engine, validated
-against the Python reference to < 2 min / < 0.03 m (see
-`apps/mobile/lib/tides/*.test.ts`).
-
-## Develop
-
-The repo uses [devenv](https://devenv.sh) (Nix) for a reproducible toolchain
-(Node, Biome, Playwright browsers, JDK + Android SDK). With `direnv` the
-environment loads on `cd`.
-
-```sh
-cd apps/mobile
-npm install
-npm run web           # or: npm run ios / npm run android
-npm run test:unit     # every *.test.ts (helpers, and the engine parity tests)
-npm run test:engine   # validate the TS engine against the Python reference
-npm run test:e2e      # Playwright against the static export (run inside devenv shell)
-npx tsc --noEmit      # typecheck
+```bash
+git clone https://github.com/RobertPlant/scottish-tides && cd scottish-tides/apps/mobile && npm install && npm run web
 ```
 
-Formatting / linting is [Biome](https://biomejs.dev) from the repo root:
+### Via Android
 
-```sh
-npm run check
+```bash
+npm run build:android
 ```
 
-CI runs all of the above on every push and pull request.
+Run it inside `devenv shell`. It needs no Google Play Services, so it's
+headed for F-Droid. [`docs/android-build.md`](docs/android-build.md) covers
+the build and signing.
 
-## Android
+## What it shows
 
-```sh
-cd apps/mobile
-npm run build:android   # inside `devenv shell` — prebuild + gradlew assembleRelease
-```
+- **High and low water** times and heights for any date at each station.
+- **Tide curve** for the day, tap it to read the level at any moment.
+- **Now and next**: rising or falling, and the next turn.
+- **Spring and neap** range for the day, and a week ahead.
+- **Water-level windows**, when the water is above or below a height you pick,
+  for slipways, drying rocks and causeways.
+- **Sun and moon**: the daylight window and the moon's phase.
+- **Station map** on a real coastline, to pick a port.
+- **Tidal streams**, estimated slack times and a flood and ebb curve for the
+  big races (Pentland Firth, Corryvreckan, Falls of Lora).
 
-The app carries no Google Play Services, so it is eligible for F-Droid's main
-repo; the submission recipe is in
-[`fdroid/com.robertplant.scottishtides.yml`](fdroid/com.robertplant.scottishtides.yml).
-See [`docs/android-build.md`](docs/android-build.md) for the build, the signing
-notes, and why Android has its own location module.
+Heights are above Admiralty Chart Datum, so they match printed charts and tide
+tables. The on-device predictions match the Python reference to within 2
+minutes and 3 cm.
 
-## Licence
+## What it isn't
 
-[GNU General Public License v3.0](LICENSE) (GPL-3.0-only). If you distribute a
-modified version, you must pass on the same freedoms and make your source
-available under the GPL.
+The station predictions are water levels, not tidal streams. The streams are
+a simplified model: slack timing and direction are approximate and the peak
+rates are published figures, not an Admiralty stream atlas. Check them against
+the pilot and the tidal stream atlas before you commit. These races can kill,
+so it's a planning aid, never a navigation source.
+
+Predictions are astronomical only. They leave out weather (surge), so a deep
+low or a strong onshore gale can shift real levels by half a metre or more.
+
+## Adding a station
+
+Each station is a small JSON file of fitted constituents, its datum and where
+they came from. [`docs/adding-a-station.md`](docs/adding-a-station.md) walks
+through fitting one with the pipeline in [`tools/`](tools/).
+
+## Data
 
 Tide-gauge observations are © British Oceanographic Data Centre / contributors
-under the Open Government Licence; only the *derived constituents* are
+under the Open Government Licence. Only the derived constituents are
 redistributed here.
 
 This application uses data from the UK National Tide Gauge Network archive
