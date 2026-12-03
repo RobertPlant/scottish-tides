@@ -29,6 +29,9 @@ import uigShift from '@/assets/data/uig_from_ullapool.json';
 import achiltibuieShift from '@/assets/data/achiltibuie_from_ullapool.json';
 import lochinverShift from '@/assets/data/lochinver_from_ullapool.json';
 import plocktonShift from '@/assets/data/plockton_from_ullapool.json';
+import castlebayShift from '@/assets/data/castlebay_from_stornoway.json';
+import lochmaddyShift from '@/assets/data/lochmaddy_from_stornoway.json';
+import tarbertHarrisShift from '@/assets/data/tarbert_harris_from_stornoway.json';
 import ullapoolData from '@/assets/data/ullapool.json';
 import wickData from '@/assets/data/wick.json';
 import type { Shift, StationData } from '@/lib/tides';
@@ -214,6 +217,36 @@ export const STATIONS: Station[] = [
     lat: 58.2073,
     lon: -6.3887,
     data: stornowayData as StationData,
+  },
+  {
+    id: 'tarbert-harris',
+    name: 'Tarbert',
+    subtitle: 'Harris, via Stornoway + offset',
+    region: 'Outer Hebrides',
+    lat: 57.8975,
+    lon: -6.8003,
+    data: stornowayData as StationData,
+    shift: tarbertHarrisShift as Shift,
+  },
+  {
+    id: 'lochmaddy',
+    name: 'Lochmaddy',
+    subtitle: 'North Uist, via Stornoway + offset',
+    region: 'Outer Hebrides',
+    lat: 57.5967,
+    lon: -7.1617,
+    data: stornowayData as StationData,
+    shift: lochmaddyShift as Shift,
+  },
+  {
+    id: 'castlebay',
+    name: 'Castlebay',
+    subtitle: 'Barra, via Stornoway + offset',
+    region: 'Outer Hebrides',
+    lat: 56.9547,
+    lon: -7.4875,
+    data: stornowayData as StationData,
+    shift: castlebayShift as Shift,
   },
   {
     id: 'ullapool',

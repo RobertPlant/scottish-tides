@@ -1,0 +1,14 @@
+{
+  "name": "Tarbert",
+  "based_on": "Stornoway",
+  "method": "tidetimes.org.uk Tarbert (Harris) vs its own Stornoway (UKHO-derived), applied to our gauge-fitted Stornoway: median time difference, least-squares height fit",
+  "hw_time_min": -16,
+  "lw_time_min": -15,
+  "height_scale": 1.129,
+  "height_offset_m": -0.438,
+  "note": "tidetimes' East Loch Tarbert. Height = offset + scale * Stornoway. HW ~16 min and LW ~15 min before Stornoway, within ~3 min. Separate HW and LW height maps, refitted to cross inside Stornoway's turns. Fitted ~0.02 m better than from Ullapool. Heights follow tidetimes less Stornoway's own ~0.1 m gap to it. Kayak-grade, not for navigation.",
+  "calibrated_from": "tidetimes.org.uk Tarbert vs Stornoway, 2025-10-01 to 2026-12-07 (every 3 day(s), 564 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-03",
+  "lw_height_scale": 0.936,
+  "lw_height_offset_m": 0.18
+}
