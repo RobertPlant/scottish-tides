@@ -12,8 +12,10 @@ appId: com.robertplant.scottishtides
 - takeScreenshot: tides
 
 - tapOn: Map
-- extendedWaitUntil:
-    visible: Find tides near me
+# The button sits below the map, off the bottom of the screen
+- scrollUntilVisible:
+    element: Find tides near me
+    direction: DOWN
     timeout: 30000
 - takeScreenshot: map
 
