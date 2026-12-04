@@ -4,11 +4,101 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ukDayStartFromYmd, ymdAddDays } from './datetime';
+import { ukDayStartFromYmd, ukEndOfDay, ymdAddDays } from './datetime';
+import { stationById } from './stations';
 import { getReferenceStation, predictStreamDay, RACES, raceById } from './streams';
-import { dayEvents } from './tide-day';
+import { predictExtrema } from './tides';
+
+interface Turn {
+  /** Minutes after the reference HW or LW that the stream turns. */
+  minutes: number;
+  /** The stream that starts running then. */
+  stream: string;
+}
+
+interface RaceTurns {
+  raceId: string;
+  stationId: string;
+  afterHigh: Turn;
+  afterLow: Turn;
+}
 
 const DAY = ukDayStartFromYmd('2026-07-14');
+const MINUTE_MS = 60_000;
+const PAD_MS = 12 * 60 * MINUTE_MS;
+// written out rather than read from RACES, so a slip in a race's numbers turns these red
+const RACE_TURNS: RaceTurns[] = [
+  {
+    raceId: 'pentland-firth',
+    stationId: 'aberdeen',
+    afterHigh: { minutes: -65, stream: 'W-going' },
+    afterLow: { minutes: -72, stream: 'E-going' },
+  },
+  {
+    raceId: 'corryvreckan',
+    stationId: 'oban',
+    afterHigh: { minutes: -140, stream: 'E-going' },
+    afterLow: { minutes: -127, stream: 'W-going' },
+  },
+  {
+    raceId: 'grey-dogs',
+    stationId: 'oban',
+    afterHigh: { minutes: -135, stream: 'E-going' },
+    afterLow: { minutes: -117, stream: 'W-going' },
+  },
+  {
+    raceId: 'falls-of-lora',
+    stationId: 'oban',
+    afterHigh: { minutes: 130, stream: 'Out-flowing (the falls)' },
+    afterLow: { minutes: 170, stream: 'In-flowing (flood)' },
+  },
+  {
+    raceId: 'dorus-mor',
+    stationId: 'oban',
+    afterHigh: { minutes: -135, stream: 'SE-going (ebb)' },
+    afterLow: { minutes: -135, stream: 'NW-going (flood)' },
+  },
+  {
+    raceId: 'sound-of-islay',
+    stationId: 'oban',
+    afterHigh: { minutes: -100, stream: 'S-going (ebb)' },
+    afterLow: { minutes: -92, stream: 'N-going (flood)' },
+  },
+  {
+    raceId: 'cuan-sound',
+    stationId: 'oban',
+    afterHigh: { minutes: -90, stream: 'E-going (S stream)' },
+    afterLow: { minutes: -100, stream: 'W-going (N stream)' },
+  },
+  {
+    raceId: 'sound-of-luing',
+    stationId: 'oban',
+    afterHigh: { minutes: -105, stream: 'S-going (ebb)' },
+    afterLow: { minutes: -100, stream: 'N-going (flood)' },
+  },
+  {
+    raceId: 'kyle-rhea',
+    stationId: 'ullapool',
+    afterHigh: { minutes: 0, stream: 'S-going (ebb)' },
+    afterLow: { minutes: 0, stream: 'N-going (flood)' },
+  },
+];
+
+/** The day's stream turns for a race, worked out from its reference port's tides. */
+const listDayTurns = (raceTurns: RaceTurns): { time: Date; stream: string }[] => {
+  const station = stationById(raceTurns.stationId);
+  assert.ok(station);
+  const dayEnd = ukEndOfDay(DAY);
+  const from = new Date(DAY.getTime() - PAD_MS);
+  const to = new Date(dayEnd.getTime() + PAD_MS);
+
+  return predictExtrema(station.data, from, to, station.shift)
+    .map(event => {
+      const turn = event.type === 'high' ? raceTurns.afterHigh : raceTurns.afterLow;
+      return { time: new Date(event.time.getTime() + turn.minutes * MINUTE_MS), stream: turn.stream };
+    })
+    .filter(turn => turn.time >= DAY && turn.time <= dayEnd);
+};
 
 test('every race has a reference station', () => {
   for (const race of RACES) {
@@ -59,20 +149,36 @@ test('gate race: peaks are signed and named consistently', () => {
   }
 });
 
-test('Falls of Lora: the falls run out from HW Oban +2:10 and in from LW Oban +2:50', () => {
-  const race = raceById('falls-of-lora');
-  assert.ok(race);
-  const day = predictStreamDay(race, DAY);
-  const oban = getReferenceStation(race);
-  const turns = dayEvents(oban, DAY);
+for (const raceTurns of RACE_TURNS) {
+  test(`${raceTurns.raceId}: slack falls at the turns its source gives`, () => {
+    const race = raceById(raceTurns.raceId);
+    assert.ok(race);
+    const day = predictStreamDay(race, DAY);
+    const turns = listDayTurns(raceTurns);
 
-  for (const slack of day.slacks) {
-    const minutesAfter = turns.map(turn => ({ turn, minutes: (slack.getTime() - turn.time.getTime()) / 60_000 }));
-    const match = minutesAfter.find(({ minutes }) => minutes === 130 || minutes === 170);
-    assert.ok(match, slack.toISOString());
-    assert.equal(match.turn.type === 'high', match.minutes === 130);
-  }
-});
+    assert.ok(turns.length >= 3);
+    assert.deepEqual(
+      day.slacks.map(slack => slack.toISOString()),
+      turns.map(turn => turn.time.toISOString()),
+    );
+  });
+
+  test(`${raceTurns.raceId}: each turn starts the stream its source names, flood running positive`, () => {
+    const race = raceById(raceTurns.raceId);
+    assert.ok(race);
+    const day = predictStreamDay(race, DAY);
+    const checked = listDayTurns(raceTurns).flatMap(turn => {
+      const sample = day.samples.find(candidate => candidate.time.getTime() > turn.time.getTime() + 30 * MINUTE_MS);
+      return sample ? [{ turn, sample }] : [];
+    });
+
+    assert.ok(checked.length >= 3);
+    for (const { turn, sample } of checked) {
+      const running: string = sample.rate > 0 ? race.floodName : race.ebbName;
+      assert.equal(running, turn.stream, `${turn.time.toISOString()} rate ${sample.rate}`);
+    }
+  });
+}
 
 test('Falls of Lora: peaks run flood, ebb, flood across midnight with no day-edge copies', () => {
   const race = raceById('falls-of-lora');
