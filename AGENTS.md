@@ -66,7 +66,7 @@ release logs with a targeted `grep`, never raw `tail`/`head`.
 
 ## Tests
 
-Three layers, all in CI (`.github/workflows/test.yml`), alongside a `lint` job
+Four layers, all in CI (`.github/workflows/test.yml`), alongside a `lint` job
 that gates Biome (`biome ci`) and `tsc --noEmit`:
 
 - **Unit** — `npm run test:unit` (node --test + tsx) runs **every** `*.test.ts`
@@ -84,6 +84,10 @@ that gates Biome (`biome ci`) and `tsc --noEmit`:
   HTML, every page titled with its URL) exist *only* in the exported artifact
   and sailed past a green run against `expo start --web`. Costs ~90 s of export
   per run. Specs in `e2e/`.
+
+- **Android e2e** - `.github/workflows/android-e2e.yml` builds the x86_64 release APK and runs the Maestro flow in
+  `apps/mobile/maestro/` on an emulator with no Play Services, so a Hermes-only or native-module crash fails the PR.
+  About 20 minutes, on app changes only. Screenshots and logcat are in the `android-e2e` artifact.
 
 Running e2e on NixOS: `playwright.config.ts` auto-detects the devenv-provided
 `PLAYWRIGHT_BROWSERS_PATH` and points Playwright straight at the nix
