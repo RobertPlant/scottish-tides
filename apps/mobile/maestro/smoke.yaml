@@ -1,0 +1,50 @@
+# Opens each screen of the release build on an emulator, so a crash only Hermes or a native module hits fails the
+# PR. Run by .github/workflows/android-e2e.yml.
+appId: com.robertplant.scottishtides
+---
+- launchApp:
+    clearState: true
+    permissions:
+      location: allow
+- extendedWaitUntil:
+    visible: Oban
+    timeout: 60000
+- takeScreenshot: tides
+
+- tapOn: Map
+# The button sits below the map, off the bottom of the screen
+- scrollUntilVisible:
+    element: Find tides near me
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: map
+
+# Oban harbour, through the platform-location module rather than Play Services
+- setLocation:
+    latitude: 56.4153
+    longitude: -5.4718
+- tapOn: Find tides near me
+- extendedWaitUntil:
+    notVisible: Find tides near me
+    timeout: 30000
+- assertNotVisible: Could not get your location.
+- assertNotVisible: .*permission denied.*
+- takeScreenshot: near-me
+
+- openLink: scottishtides://plan/oban
+- extendedWaitUntil:
+    visible: Next year
+    timeout: 30000
+- takeScreenshot: plan
+
+- openLink: scottishtides://stream/corryvreckan
+- extendedWaitUntil:
+    visible: .*Corryvreckan.*
+    timeout: 30000
+- takeScreenshot: stream
+
+- openLink: scottishtides://about
+- extendedWaitUntil:
+    visible: .*Offline tide predictions.*
+    timeout: 30000
+- takeScreenshot: about

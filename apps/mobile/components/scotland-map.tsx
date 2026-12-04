@@ -171,13 +171,17 @@ const useMapGesture = (
   viewRef: RefObject<MapView>,
   setView: (view: MapView) => void,
   targetsRef: RefObject<HitTargets | null>,
+  zoom: number,
 ) => {
+  // an unzoomed map has nowhere to pan, so a drag on it scrolls the screen instead
+  const isZoomed = zoom > 1;
   const start = useRef<MapView & { focal: Point }>({ k: 1, x: 0, y: 0, focal: { x: 0, y: 0 } });
 
   /* eslint-disable react-hooks/refs -- gesture callbacks, not render code: they run on
      touch and read the live view out of a ref, so the gesture isn't rebuilt every frame. */
   return useMemo(() => {
     const pan = Gesture.Pan()
+      .enabled(isZoomed)
       .minDistance(8)
       .runOnJS(true)
       .onStart(() => {
@@ -203,7 +207,7 @@ const useMapGesture = (
       });
 
     return Gesture.Race(pinch, pan, tap);
-  }, [viewRef, setView, targetsRef]);
+  }, [viewRef, setView, targetsRef, isZoomed]);
   /* eslint-enable react-hooks/refs */
 };
 
@@ -237,7 +241,7 @@ export const ScotlandMap = ({ stations, selectedId, onSelect, streams, onSelectS
   const { width, height, view, viewRef, setView, zoomAround, onLayout } = useMapView();
   const frameRef = useRef<ComponentRef<typeof View>>(null);
   const targetsRef = useRef<HitTargets | null>(null);
-  const gesture = useMapGesture(viewRef, setView, targetsRef);
+  const gesture = useMapGesture(viewRef, setView, targetsRef, view.k);
   const coastPaths = useCoastPaths(width, colors);
   const projection = buildProjection(width, height, view);
   useWheelZoom(frameRef, zoomAround);
