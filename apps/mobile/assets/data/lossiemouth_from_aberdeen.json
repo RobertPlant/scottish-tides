@@ -1,0 +1,14 @@
+{
+  "name": "Lossiemouth",
+  "based_on": "Aberdeen",
+  "method": "tidetimes.org.uk Lossiemouth vs its own Aberdeen (UKHO-derived), applied to our gauge-fitted Aberdeen: median time difference, least-squares height fit",
+  "hw_time_min": -99,
+  "lw_time_min": -90,
+  "height_scale": 0.91,
+  "height_offset_m": 0.151,
+  "note": "Height = offset + scale * Aberdeen. HW ~99 min before Aberdeen, scattering ~8 min, and LW ~90 min before, to the minute. Separate HW and LW height maps, refitted to cross inside Aberdeen's turns. From Aberdeen rather than Wick: times ~1 min worse, heights ~0.04 m better. Kayak-grade, not for navigation.",
+  "lw_height_scale": 0.958,
+  "lw_height_offset_m": 0.038,
+  "calibrated_from": "tidetimes.org.uk Lossiemouth vs Aberdeen, 2025-10-01 to 2026-12-16 (every 3 day(s), 569 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-11"
+}

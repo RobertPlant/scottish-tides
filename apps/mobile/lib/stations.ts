@@ -32,6 +32,10 @@ import plocktonShift from '@/assets/data/plockton_from_ullapool.json';
 import castlebayShift from '@/assets/data/castlebay_from_stornoway.json';
 import lochmaddyShift from '@/assets/data/lochmaddy_from_stornoway.json';
 import tarbertHarrisShift from '@/assets/data/tarbert_harris_from_stornoway.json';
+import northBerwickShift from '@/assets/data/north_berwick_from_leith.json';
+import dunbarShift from '@/assets/data/dunbar_from_aberdeen.json';
+import anstrutherShift from '@/assets/data/anstruther_from_leith.json';
+import lossiemouthShift from '@/assets/data/lossiemouth_from_aberdeen.json';
 import ullapoolData from '@/assets/data/ullapool.json';
 import wickData from '@/assets/data/wick.json';
 import type { Shift, StationData } from '@/lib/tides';
@@ -331,6 +335,46 @@ export const STATIONS: Station[] = [
     lat: 55.9896,
     lon: -3.1769,
     data: leithData as StationData,
+  },
+  {
+    id: 'north-berwick',
+    name: 'North Berwick',
+    subtitle: 'Firth of Forth, via Leith + offset',
+    region: 'East Coast',
+    lat: 56.061,
+    lon: -2.717,
+    data: leithData as StationData,
+    shift: northBerwickShift as Shift,
+  },
+  {
+    id: 'dunbar',
+    name: 'Dunbar',
+    subtitle: 'East Lothian, via Aberdeen + offset',
+    region: 'East Coast',
+    lat: 56.005,
+    lon: -2.516,
+    data: aberdeenData as StationData,
+    shift: dunbarShift as Shift,
+  },
+  {
+    id: 'anstruther',
+    name: 'Anstruther',
+    subtitle: 'East Neuk of Fife, via Leith + offset',
+    region: 'East Coast',
+    lat: 56.2205,
+    lon: -2.697,
+    data: leithData as StationData,
+    shift: anstrutherShift as Shift,
+  },
+  {
+    id: 'lossiemouth',
+    name: 'Lossiemouth',
+    subtitle: 'Moray, via Aberdeen + offset',
+    region: 'North-East',
+    lat: 57.724,
+    lon: -3.279,
+    data: aberdeenData as StationData,
+    shift: lossiemouthShift as Shift,
   },
 ];
 

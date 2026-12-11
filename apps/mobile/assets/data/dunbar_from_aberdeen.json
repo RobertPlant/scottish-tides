@@ -1,0 +1,14 @@
+{
+  "name": "Dunbar",
+  "based_on": "Aberdeen",
+  "method": "tidetimes.org.uk Dunbar vs its own Aberdeen (UKHO-derived), applied to our gauge-fitted Aberdeen: median time difference, least-squares height fit",
+  "hw_time_min": 70,
+  "lw_time_min": 68,
+  "height_scale": 1.285,
+  "height_offset_m": -0.313,
+  "note": "Height = offset + scale * Aberdeen. HW ~70 min and LW ~68 min after Aberdeen, scattering ~4 min. Separate HW and LW height maps, refitted to cross inside Aberdeen's turns. From Aberdeen, not the nearer Leith: times ~5 min out against ~9. Kayak-grade, not for navigation.",
+  "lw_height_scale": 1.159,
+  "lw_height_offset_m": -0.016,
+  "calibrated_from": "tidetimes.org.uk Dunbar vs Aberdeen, 2025-10-01 to 2026-12-16 (every 3 day(s), 572 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-11"
+}
