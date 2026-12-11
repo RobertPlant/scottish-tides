@@ -1,0 +1,12 @@
+{
+  "name": "North Berwick",
+  "based_on": "Leith",
+  "method": "tidetimes.org.uk Fidra vs its own Leith (UKHO-derived), applied to our gauge-fitted Leith: median time difference, least-squares height fit",
+  "hw_time_min": -1,
+  "lw_time_min": -1,
+  "height_scale": 0.948,
+  "height_offset_m": 0.067,
+  "note": "tidetimes' Fidra, 4 km west of North Berwick, which has no page. Height = offset + scale * Leith. HW and LW ~1 min before Leith, to the minute. One height map for HW and LW: separate ones fitted hardly better and cross at the very edge of the range. Times carry Leith's own gap to tidetimes, ~5 min early and ~9 min either way. Kayak-grade, not for navigation.",
+  "calibrated_from": "tidetimes.org.uk North Berwick vs Leith, 2025-10-01 to 2026-12-16 (every 3 day(s), 574 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-11"
+}

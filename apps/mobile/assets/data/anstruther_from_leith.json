@@ -1,0 +1,14 @@
+{
+  "name": "Anstruther",
+  "based_on": "Leith",
+  "method": "tidetimes.org.uk Anstruther Easter vs its own Leith (UKHO-derived), applied to our gauge-fitted Leith: median time difference, least-squares height fit",
+  "hw_time_min": -16,
+  "lw_time_min": -8,
+  "height_scale": 0.892,
+  "height_offset_m": 0.295,
+  "note": "tidetimes' Anstruther Easter. Height = offset + scale * Leith. HW ~16 min and LW ~8 min before Leith, within ~1 min. Separate HW and LW height maps, refitted to cross inside Leith's turns. Times carry Leith's own gap to tidetimes, ~5 min early and ~9 min either way. Kayak-grade, not for navigation.",
+  "lw_height_scale": 0.989,
+  "lw_height_offset_m": 0.013,
+  "calibrated_from": "tidetimes.org.uk Anstruther vs Leith, 2025-10-01 to 2026-12-16 (every 3 day(s), 572 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-11"
+}
