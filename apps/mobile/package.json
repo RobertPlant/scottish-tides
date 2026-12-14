@@ -35,12 +35,13 @@
       }
     }
   },
-  "//overrides": "uuid is transitive and build-time only (ionicons → @expo/config-plugins → xcode, used by `expo prebuild`), never bundled into the app. Dependabot can't fix it: every path it can take still resolves a vulnerable uuid, so it errors instead of opening a PR. xcode only calls uuid.v4(), which 14.x still exports, so pinning it here is safe. Drop this once xcode ships a modern uuid.",
+  "//overrides": "uuid is transitive and build-time only (ionicons → @expo/config-plugins → xcode, used by `expo prebuild`), never bundled into the app. Dependabot can't fix it: every path it can take still resolves a vulnerable uuid, so it errors instead of opening a PR. xcode only calls uuid.v4(), which 14.x still exports, so pinning it here is safe. Drop this once xcode ships a modern uuid. css-select is pinned to 7 because react-native-svg still asks for ^5, which pulls a vulnerable css-what 6; 7 brings css-what 8.1. Drop it once react-native-svg moves to css-select 7.",
   "overrides": {
     "glob": "^14.0.2",
     "uuid": "^14.0.1",
     "zod": "^4.6.6",
-    "minimatch@^10": "^11.0.8"
+    "minimatch@^10": "^11.0.8",
+    "css-select": "^7.0.0"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
