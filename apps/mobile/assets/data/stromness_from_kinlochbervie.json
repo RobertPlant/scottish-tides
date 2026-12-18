@@ -1,0 +1,14 @@
+{
+  "name": "Stromness",
+  "based_on": "Kinlochbervie",
+  "method": "tidetimes.org.uk Stromness vs its own Kinlochbervie (UKHO-derived), applied to our gauge-fitted Kinlochbervie: median time difference, least-squares height fit",
+  "hw_time_min": 118,
+  "lw_time_min": 101,
+  "height_scale": 0.83,
+  "height_offset_m": -0.436,
+  "note": "Height = offset + scale * Kinlochbervie. HW ~118 min and LW ~101 min after Kinlochbervie, scattering ~6 min. Separate HW and LW height maps, refitted to cross inside Kinlochbervie's turns. From Kinlochbervie, not the nearer Wick: Wick matches its LWs to the minute but its HWs scatter ~12 min (p90 19 against 14). Kayak-grade, not for navigation.",
+  "lw_height_scale": 0.646,
+  "lw_height_offset_m": 0.16,
+  "calibrated_from": "tidetimes.org.uk Stromness vs Kinlochbervie, 2025-10-01 to 2026-12-22 (every 3 day(s), 581 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-18"
+}
