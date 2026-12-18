@@ -1,0 +1,14 @@
+{
+  "name": "Kirkwall",
+  "based_on": "Aberdeen",
+  "method": "tidetimes.org.uk Kirkwall vs its own Aberdeen (UKHO-derived), applied to our gauge-fitted Aberdeen: median time difference, least-squares height fit",
+  "hw_time_min": -182,
+  "lw_time_min": -177,
+  "height_scale": 0.701,
+  "height_offset_m": -0.055,
+  "note": "Height = offset + scale * Aberdeen. HW ~182 min and LW ~177 min before Aberdeen, scattering ~6 min. Separate HW and LW height maps, refitted to cross inside Aberdeen's turns. From Aberdeen, not the nearer Wick: times ~1.5 min better, heights ~0.015 m worse. Kayak-grade, not for navigation.",
+  "lw_height_scale": 0.662,
+  "lw_height_offset_m": 0.063,
+  "calibrated_from": "tidetimes.org.uk Kirkwall vs Aberdeen, 2025-10-01 to 2026-12-22 (every 3 day(s), 575 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-18"
+}

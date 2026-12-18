@@ -36,6 +36,8 @@ import northBerwickShift from '@/assets/data/north_berwick_from_leith.json';
 import dunbarShift from '@/assets/data/dunbar_from_aberdeen.json';
 import anstrutherShift from '@/assets/data/anstruther_from_leith.json';
 import lossiemouthShift from '@/assets/data/lossiemouth_from_aberdeen.json';
+import stromnessShift from '@/assets/data/stromness_from_kinlochbervie.json';
+import kirkwallShift from '@/assets/data/kirkwall_from_aberdeen.json';
 import ullapoolData from '@/assets/data/ullapool.json';
 import wickData from '@/assets/data/wick.json';
 import type { Shift, StationData } from '@/lib/tides';
@@ -375,6 +377,26 @@ export const STATIONS: Station[] = [
     lon: -3.279,
     data: aberdeenData as StationData,
     shift: lossiemouthShift as Shift,
+  },
+  {
+    id: 'stromness',
+    name: 'Stromness',
+    subtitle: 'Orkney, Hoy Sound, via Kinlochbervie + offset',
+    region: 'Northern Isles',
+    lat: 58.963,
+    lon: -3.296,
+    data: kinlochbervieData as StationData,
+    shift: stromnessShift as Shift,
+  },
+  {
+    id: 'kirkwall',
+    name: 'Kirkwall',
+    subtitle: 'Orkney, Bay of Kirkwall, via Aberdeen + offset',
+    region: 'Northern Isles',
+    lat: 58.986,
+    lon: -2.96,
+    data: aberdeenData as StationData,
+    shift: kirkwallShift as Shift,
   },
 ];
 
