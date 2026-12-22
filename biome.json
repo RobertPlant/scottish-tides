@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
   "files": {
     "includes": [
       "**",
@@ -40,7 +40,7 @@
       "react": "recommended"
     },
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "style": {
         "useBlockStatements": "error",
         "noNestedTernary": "error",
@@ -61,7 +61,13 @@
       },
       "correctness": {
         "noUnusedImports": "error",
-        "noUnusedVariables": "error"
+        "noUnusedVariables": "error",
+        "noReactNativeRawText": {
+          "level": "error",
+          "options": {
+            "skip": ["ThemedText", "SvgText", "title"]
+          }
+        }
       },
       "nursery": {
         "noFloatingPromises": "error"
