@@ -207,6 +207,25 @@ export const RACES: Race[] = [
     source:
       'S-going from ≈ HW Ullapool, N-going from ≈ HW +6 (visitmyharbour); over 8 kn springs and 5 kn on neap floods (Admiralty chart 2541). Sources disagree on the N-going start: check the atlas.',
   },
+  {
+    id: 'hoy-sound',
+    name: 'Hoy Sound',
+    area: 'Stromness to Hoy',
+    lat: 58.95,
+    lon: -3.333,
+    referenceStationId: 'stromness',
+    slackAtHwOffsetMin: 29,
+    slackAtLwOffsetMin: 57,
+    floodFromLwToHw: true,
+    floodName: 'E-going (flood)',
+    ebbName: 'W-going (ebb)',
+    springPeakKn: 8,
+    neapPeakKn: 4,
+    warning:
+      'Up to 8 kn and overfalls, worst on the W-going ebb against the wind. Much calmer on the E-going flood: go through at the slack before it.',
+    source:
+      'E-going begins HW Dover +5:30, W-going HW Dover −1:10, up to 8 kn springs (visitmyharbour). Moved onto Stromness with tidetimes\' mean gaps (Stromness HW Aberdeen −4:13, Dover HW Aberdeen −2:34), so Dover −1:39; a forum post has slack close to but not at HW/LW Stromness. Neap rate a guess.',
+  },
 ];
 
 export function raceById(id: string): Race | undefined {
