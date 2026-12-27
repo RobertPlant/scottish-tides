@@ -229,6 +229,25 @@ export const RACES: Race[] = [
     source:
       "E-going begins HW Dover +5:30, W-going HW Dover −1:10, up to 8 kn springs (visitmyharbour). Moved onto Stromness with tidetimes' mean gaps (Stromness HW Aberdeen −4:13, Dover HW Aberdeen −2:34), so Dover −1:39; a forum post has slack close to but not at HW/LW Stromness. Neap rate a guess.",
   },
+  {
+    id: 'sound-of-mull',
+    name: 'Sound of Mull (Duart Point)',
+    area: "Mull to Lady's Rock and Lismore",
+    lat: 56.448,
+    lon: -5.6315,
+    referenceStationId: 'oban',
+    slackAtHwOffsetMin: 25,
+    slackAtLwOffsetMin: 23,
+    floodFromLwToHw: true,
+    floodName: 'N-going (flood)',
+    ebbName: 'S-going (ebb)',
+    springPeakKn: 3,
+    neapPeakKn: 2,
+    warning:
+      "Gentler than the other races, but overfalls build at the windward end when the wind is against the tide. The rate is for the fairway between Lady's Rock and Mull. Between Lady's Rock and Lismore the S-going stream reaches 4 kn, with a strong race against the wind. Eddies and severe turbulence NW of Lismore lighthouse on the N-going stream.",
+    source:
+      'N-going begins HW Oban −5:45, S-going HW Oban +0:25, 3 kn springs, from published figures. −5:45 is stored against LW, a mean 6:08 before HW Oban. For the SE end only, not Rubha nan Gall. Neap rate a guess.',
+  },
 ];
 
 export function raceById(id: string): Race | undefined {
