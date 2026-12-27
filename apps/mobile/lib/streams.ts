@@ -66,16 +66,16 @@ export const RACES: Race[] = [
     lon: -5.7206,
     referenceStationId: 'oban',
     slackAtHwOffsetMin: -140,
-    slackAtLwOffsetMin: -127,
+    slackAtLwOffsetMin: -137,
     floodFromLwToHw: true,
     floodName: 'W-going',
     ebbName: 'E-going',
     springPeakKn: 8.5,
-    neapPeakKn: 4,
+    neapPeakKn: 6.5,
     warning:
-      'The whirlpool: standing waves and the famous overfall on the west-going stream against swell. Slack window is short. Expert only.',
+      'The whirlpool. Never go through on the W-going stream against a westerly wind or swell, and swell left over from a blow counts even in a calm. The overfall can stand 4 m high in calm weather and twice that in a heavy westerly swell, with more overfalls for about 5 miles west. Both streams reach full strength within two hours, sooner than the curve here. Slack lasts about 15 min at springs, an hour at neaps, and comes much earlier after long, strong westerlies. Expert only.',
     source:
-      'Slack ≈ HW Oban +4:00 / −2:30; W-going begins HW +4:10 (8.5 kn), E-going HW −2:10. From published figures.',
+      'W-going begins HW Oban +4:10, E-going HW Oban −2:10, 8.5 kn springs and 6.5 kn neaps, from published figures. Slack taken ~10 min before each turn; the W-going one is stored against LW, a mean 6:17 after HW Oban.',
   },
   {
     id: 'grey-dogs',
