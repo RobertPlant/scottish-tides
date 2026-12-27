@@ -110,9 +110,9 @@ export const RACES: Race[] = [
     springPeakKn: 6,
     neapPeakKn: 2,
     warning:
-      'A tidal rapid over a rock ledge: the falls run OUT on the ebb once the falling sea drops below Loch Etive, then IN on the flood. Strongly range-dependent: negligible on small neaps, violent on big springs.',
+      'A tidal rapid over a rock ledge: the falls run OUT on the ebb once the falling sea drops below Loch Etive, then IN on the flood. Strongly range-dependent: negligible on small neaps, violent on big springs. The turn can come up to 1½ hours early in strong south-westerlies or low pressure, and as late in the opposite, and some published times start the in-flow about half an hour sooner than here. Almost no slack. A drying reef just east of the bridge reaches more than halfway across from the north side, and the stream runs hard through the channel south of it.',
     source:
-      "Out-flow begins HW Oban +2:10, in-flow LW Oban +2:50: the fixed offsets fallsoflora.info puts on XTide's Oban (every turn in its 2026 table). 6 kn springs is the coastal pilot's figure (fallsoflora.info has clocked 10).",
+      "Out-flow begins HW Oban +2:10, in-flow LW Oban +2:50: the fixed offsets fallsoflora.info puts on XTide's Oban (every turn in its 2026 table). 6 kn springs is the coastal pilot's figure (fallsoflora.info has clocked 10). Neap rate unconfirmed.",
   },
   {
     id: 'dorus-mor',
