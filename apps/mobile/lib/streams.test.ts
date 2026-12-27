@@ -82,6 +82,12 @@ const RACE_TURNS: RaceTurns[] = [
     afterHigh: { minutes: 0, stream: 'S-going (ebb)' },
     afterLow: { minutes: 0, stream: 'N-going (flood)' },
   },
+  {
+    raceId: 'hoy-sound',
+    stationId: 'stromness',
+    afterHigh: { minutes: 29, stream: 'W-going (ebb)' },
+    afterLow: { minutes: 57, stream: 'E-going (flood)' },
+  },
 ];
 
 /** The day's stream turns for a race, worked out from its reference port's tides. */
