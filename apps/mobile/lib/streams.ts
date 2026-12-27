@@ -157,17 +157,17 @@ export const RACES: Race[] = [
     lat: 56.27,
     lon: -5.6345,
     referenceStationId: 'oban',
-    slackAtHwOffsetMin: -90,
-    slackAtLwOffsetMin: -100,
+    slackAtHwOffsetMin: -120,
+    slackAtLwOffsetMin: -117,
     floodFromLwToHw: true,
     floodName: 'W-going (N stream)',
     ebbName: 'E-going (S stream)',
     springPeakKn: 7,
-    neapPeakKn: 3.5,
+    neapPeakKn: 5,
     warning:
-      'Narrow and dog-legged, with the Cleit rock mid-channel and only a very brief slack at springs; it runs at six knots within half an hour of slack. Turns with the wind and pressure as well as the tide.',
+      'Narrow and dog-legged, with the Cleit rock mid-channel and only a very brief slack at springs; it runs at six knots within half an hour of slack. The stream peaks soon after turning, sooner than the curve here, and the rates are for the western part. Strong eddies both ways, worst around the Cleit. Going against it needs a powerful engine, and going with it can be tricky too. Turns with the wind and pressure as well as the tide.',
     source:
-      'N-going (sets W) begins ≈ HW Oban +4:30, S-going (sets E) ≈ HW −1:30, 7 kn springs (Wikipedia, from an old gazetteer); forum reports put the turn 1 to 2 h before HW/LW Oban. Neap rate a guess.',
+      'N-going (sets W) begins HW Oban +4:20, S-going (sets E) HW Oban −2:00, 7 kn springs and up to 5 kn neaps, from published figures. +4:20 is stored against LW, a mean 6:17 after HW Oban.',
   },
   {
     id: 'sound-of-luing',

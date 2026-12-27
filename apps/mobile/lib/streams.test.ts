@@ -67,8 +67,8 @@ const RACE_TURNS: RaceTurns[] = [
   {
     raceId: 'cuan-sound',
     stationId: 'oban',
-    afterHigh: { minutes: -90, stream: 'E-going (S stream)' },
-    afterLow: { minutes: -100, stream: 'W-going (N stream)' },
+    afterHigh: { minutes: -120, stream: 'E-going (S stream)' },
+    afterLow: { minutes: -117, stream: 'W-going (N stream)' },
   },
   {
     raceId: 'sound-of-luing',
