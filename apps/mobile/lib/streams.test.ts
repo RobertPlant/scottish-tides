@@ -44,7 +44,7 @@ const RACE_TURNS: RaceTurns[] = [
     raceId: 'grey-dogs',
     stationId: 'oban',
     afterHigh: { minutes: -135, stream: 'E-going' },
-    afterLow: { minutes: -117, stream: 'W-going' },
+    afterLow: { minutes: -127, stream: 'W-going' },
   },
   {
     raceId: 'falls-of-lora',
