@@ -142,15 +142,16 @@ export const RACES: Race[] = [
     lon: -6.0978,
     referenceStationId: 'oban',
     slackAtHwOffsetMin: -100,
-    slackAtLwOffsetMin: -92,
+    slackAtLwOffsetMin: -97,
     floodFromLwToHw: true,
     floodName: 'N-going (flood)',
     ebbName: 'S-going (ebb)',
     springPeakKn: 5,
     neapPeakKn: 2.5,
-    warning: 'A steady, strong tidal river. Time a transit with the stream, not against.',
+    warning:
+      'A strong tidal river: go with the stream, not against it. Overfalls form at the north end on the N-going stream in a northerly, and at the south end on the S-going stream, severe with wind against tide. The stream can turn in as little as 15 minutes, with eddies close inshore.',
     source:
-      'N-going begins HW Oban +4:40, S-going HW Oban −1:40 (West Coast of Scotland Pilot, 1974, as quoted on YBW; the same in Dover terms on seakayakphoto); 5 kn springs. Neap rate a guess.',
+      'N-going begins HW Oban +4:40, S-going HW Oban −1:40 (West Coast of Scotland Pilot, 1974, as quoted on YBW; the same in Dover terms on seakayakphoto); 5 kn springs. +4:40 is stored against LW, a mean 6:17 after HW Oban. Neap rate a guess and may be low: published neaps for the races nearby are 70 to 80% of springs.',
   },
   {
     id: 'cuan-sound',

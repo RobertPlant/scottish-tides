@@ -62,7 +62,7 @@ const RACE_TURNS: RaceTurns[] = [
     raceId: 'sound-of-islay',
     stationId: 'oban',
     afterHigh: { minutes: -100, stream: 'S-going (ebb)' },
-    afterLow: { minutes: -92, stream: 'N-going (flood)' },
+    afterLow: { minutes: -97, stream: 'N-going (flood)' },
   },
   {
     raceId: 'cuan-sound',
