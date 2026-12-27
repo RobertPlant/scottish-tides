@@ -56,7 +56,7 @@ const RACE_TURNS: RaceTurns[] = [
     raceId: 'dorus-mor',
     stationId: 'oban',
     afterHigh: { minutes: -135, stream: 'SE-going (ebb)' },
-    afterLow: { minutes: -135, stream: 'NW-going (flood)' },
+    afterLow: { minutes: -165, stream: 'NW-going (flood)' },
   },
   {
     raceId: 'sound-of-islay',

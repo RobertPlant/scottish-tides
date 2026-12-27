@@ -22,7 +22,8 @@ Corryvreckan ~8.5 kn — *not* Admiralty's tables).
 The slack offsets are **calibrated from published figures** (sailing/kayak
 sources, not the Admiralty atlas), and match to ~5–15 min where checkable, e.g.:
 Corryvreckan W-going begins HW Oban +4:10 / E-going −2:10; Pentland W-going HW
-**Aberdeen** −1:05 / E-going +5:00; Dorus Mòr slack ~2¼ h before HW/LW Oban.
+**Aberdeen** −1:05 / E-going +5:00; Dorus Mòr NW-going HW Oban +3:30 / SE-going
+−2:15.
 The flood/ebb *magnitudes* are still modelled symmetric (the timing is the part
 that's calibrated).
 

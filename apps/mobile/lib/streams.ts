@@ -122,15 +122,16 @@ export const RACES: Race[] = [
     lon: -5.608,
     referenceStationId: 'oban',
     slackAtHwOffsetMin: -135,
-    slackAtLwOffsetMin: -135,
+    slackAtLwOffsetMin: -165,
     floodFromLwToHw: true,
     floodName: 'NW-going (flood)',
     ebbName: 'SE-going (ebb)',
-    springPeakKn: 8,
+    springPeakKn: 5,
     neapPeakKn: 4,
-    warning: 'Strong, with overfalls off the point; gateway to the Sound of Jura races.',
+    warning:
+      'Strong, with overfalls and whirlpools, heavy off the NW entrance in a strong southerly. The NW-going stream can set you towards Corryvreckan. Both streams run hardest in their first two hours, sooner than the curve here. Turns can be 45 min late at neaps, and early after long, strong westerlies. Slack lasts about 15 min at springs, an hour at neaps.',
     source:
-      'NW-going begins ≈ HW Oban +3:30, SE-going ≈ HW Oban −2:15, 8 kn springs (Ardfern Yacht Centre, after the CCC directions); forum reports put both turns 2 to 2½ h before HW/LW Oban. Neap rate a guess. Tidelines runs about an hour later.',
+      'NW-going begins HW Oban +3:30, SE-going HW Oban −2:15, 5 kn springs and 4 kn neaps, from published figures. +3:30 is stored against LW, a mean 6:17 after HW Oban. Ardfern Yacht Centre gives 8 kn springs. Tidelines runs about an hour later.',
   },
   {
     id: 'sound-of-islay',
