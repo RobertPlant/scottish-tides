@@ -224,7 +224,7 @@ export const RACES: Race[] = [
     warning:
       'Up to 8 kn and overfalls, worst on the W-going ebb against the wind. Much calmer on the E-going flood: go through at the slack before it.',
     source:
-      'E-going begins HW Dover +5:30, W-going HW Dover −1:10, up to 8 kn springs (visitmyharbour). Moved onto Stromness with tidetimes\' mean gaps (Stromness HW Aberdeen −4:13, Dover HW Aberdeen −2:34), so Dover −1:39; a forum post has slack close to but not at HW/LW Stromness. Neap rate a guess.',
+      "E-going begins HW Dover +5:30, W-going HW Dover −1:10, up to 8 kn springs (visitmyharbour). Moved onto Stromness with tidetimes' mean gaps (Stromness HW Aberdeen −4:13, Dover HW Aberdeen −2:34), so Dover −1:39; a forum post has slack close to but not at HW/LW Stromness. Neap rate a guess.",
   },
 ];
 
