@@ -178,17 +178,17 @@ export const RACES: Race[] = [
     lat: 56.2483,
     lon: -5.6813,
     referenceStationId: 'oban',
-    slackAtHwOffsetMin: -105,
-    slackAtLwOffsetMin: -100,
+    slackAtHwOffsetMin: -115,
+    slackAtLwOffsetMin: -107,
     floodFromLwToHw: true,
     floodName: 'N-going (flood)',
     ebbName: 'S-going (ebb)',
     springPeakKn: 7,
     neapPeakKn: 5,
     warning:
-      'Fastest at the north end around Fladda, with overfalls off the islets against wind. The tidal atlas shows ~2 kn mid-sound, far below what boats meet in the narrows.',
+      'Fastest at the north end around Fladda, with overfalls off the islets against wind and a race north of Rubha Fiola on the N-going stream. These times are for Fladda: the south end turns earlier, N-going 45 min and S-going 20 min, and runs about 3 kn at springs. Slack lasts about 15 min at springs, an hour at neaps. The tidal atlas shows ~2 kn mid-sound, far below what boats meet in the narrows.',
     source:
-      'N-going begins ≈ HW Oban +4:30, S-going ≈ HW Oban −1:45 (Ardfern Yacht Centre, after the CCC directions; later at neaps). 7 kn springs, 5 kn neaps around Fladda (CCC, as quoted on YBW).',
+      'At Fladda, N-going begins HW Oban +4:30, S-going HW Oban −1:55, 7 kn springs and 5 kn neaps, from published figures. +4:30 is stored against LW, a mean 6:17 after HW Oban.',
   },
   {
     id: 'kyle-rhea',
