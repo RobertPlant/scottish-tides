@@ -14,7 +14,7 @@ Repo: https://github.com/RobertPlant/scottish-tides.git
 Builds:
   - versionName: 0.1.11
     versionCode: 121
-    commit: v0.1.11
+    commit: 7d85b37ce496b00c4afb82078ebd33b066be938c
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -53,7 +53,7 @@ Builds:
 
   - versionName: 0.1.11
     versionCode: 122
-    commit: v0.1.11
+    commit: 7d85b37ce496b00c4afb82078ebd33b066be938c
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -92,7 +92,7 @@ Builds:
 
   - versionName: 0.1.11
     versionCode: 123
-    commit: v0.1.11
+    commit: 7d85b37ce496b00c4afb82078ebd33b066be938c
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -131,7 +131,7 @@ Builds:
 
   - versionName: 0.1.11
     versionCode: 124
-    commit: v0.1.11
+    commit: 7d85b37ce496b00c4afb82078ebd33b066be938c
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
