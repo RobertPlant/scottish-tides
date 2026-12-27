@@ -32,9 +32,9 @@ git clone https://github.com/RobertPlant/scottish-tides && cd scottish-tides/app
 npm run build:android
 ```
 
-Run it inside `devenv shell`. It needs no Google Play Services, so it's
-headed for F-Droid. [`docs/android-build.md`](docs/android-build.md) covers
-the build and signing.
+Run it inside `devenv shell`. It needs no Google Play Services, and it's on
+[F-Droid](https://f-droid.org/packages/com.robertplant.scottishtides/).
+[`docs/android-build.md`](docs/android-build.md) covers the build and signing.
 
 ## What it shows
 

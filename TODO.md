@@ -108,7 +108,7 @@ All of these are enforced in CI.
 - [x] !51187 on 0.1.9: CI green, reply to the tester, taken out of draft.
 - [x] v0.1.10: BODC's required attribution wording on the About screen (BODCREQ-10420).
       Tagged, and the recipe is pinned to it.
-- [ ] !51187 on 0.1.10: CI green.
+- [x] !51187 merged, live on F-Droid with 0.1.10.
 - [ ] iOS binaries still need a Mac or EAS — untried.
 
 ## 6. Feature roadmap (offered, not started)

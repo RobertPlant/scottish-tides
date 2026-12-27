@@ -12,9 +12,9 @@ RepoType: git
 Repo: https://github.com/RobertPlant/scottish-tides.git
 
 Builds:
-  - versionName: 0.1.10
-    versionCode: 111
-    commit: deedf1cac861b1ee5b0642afa49013c0286cc0b9
+  - versionName: 0.1.11
+    versionCode: 121
+    commit: v0.1.11
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -51,9 +51,9 @@ Builds:
         -PreactNativeArchitectures=armeabi-v7a -PreactNativeDevServerIp=localhost
     ndk: r27b
 
-  - versionName: 0.1.10
-    versionCode: 112
-    commit: deedf1cac861b1ee5b0642afa49013c0286cc0b9
+  - versionName: 0.1.11
+    versionCode: 122
+    commit: v0.1.11
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -90,9 +90,9 @@ Builds:
         -PreactNativeArchitectures=arm64-v8a -PreactNativeDevServerIp=localhost
     ndk: r27b
 
-  - versionName: 0.1.10
-    versionCode: 113
-    commit: deedf1cac861b1ee5b0642afa49013c0286cc0b9
+  - versionName: 0.1.11
+    versionCode: 123
+    commit: v0.1.11
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -129,9 +129,9 @@ Builds:
         -PreactNativeArchitectures=x86 -PreactNativeDevServerIp=localhost
     ndk: r27b
 
-  - versionName: 0.1.10
-    versionCode: 114
-    commit: deedf1cac861b1ee5b0642afa49013c0286cc0b9
+  - versionName: 0.1.11
+    versionCode: 124
+    commit: v0.1.11
     subdir: apps/mobile
     sudo:
       - echo 'deb https://deb.debian.org/debian forky main' > /etc/apt/sources.list.d/forky.list
@@ -179,5 +179,5 @@ VercodeOperation:
   - 10 * %c + 4
 UpdateCheckData: 
   apps/mobile/app.json|"versionCode":\s*(\d+)|apps/mobile/app.json|"version":\s*"([\d.]+)"
-CurrentVersion: 0.1.10
-CurrentVersionCode: 114
+CurrentVersion: 0.1.11
+CurrentVersionCode: 124
