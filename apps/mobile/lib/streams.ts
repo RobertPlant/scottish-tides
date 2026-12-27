@@ -85,15 +85,16 @@ export const RACES: Race[] = [
     lon: -5.6944,
     referenceStationId: 'oban',
     slackAtHwOffsetMin: -135,
-    slackAtLwOffsetMin: -117,
+    slackAtLwOffsetMin: -127,
     floodFromLwToHw: true,
     floodName: 'W-going',
     ebbName: 'E-going',
     springPeakKn: 8.5,
-    neapPeakKn: 4,
-    warning: 'A narrow, fierce gap with a permanent standing wave near peak flow. Slack only.',
+    neapPeakKn: 6.5,
+    warning:
+      'A narrow, fierce gap with standing waves in the fairway near peak flow. The turn can come up to an hour either side of the time here, and slack lasts about 15 min at springs, an hour at neaps. Away from slack the eddies make a boat very hard to control, and the E-going stream sets onto the islets. Slack only, in quiet weather.',
     source:
-      'W-going begins HW Oban +4:20, E-going HW Oban −2:05, up to 8½ kn springs (Admiralty West Coast of Scotland Pilot 7.259). Slack taken ~10 min before the turn, as at Corryvreckan. Neap rate a guess.',
+      'W-going begins HW Oban +4:20, E-going HW Oban −2:05, up to 8½ kn springs (Admiralty West Coast of Scotland Pilot 7.259). 6½ kn neaps, from published figures. Slack taken ~10 min before each turn, as at Corryvreckan; the W-going one is stored against LW, a mean 6:17 after HW Oban.',
   },
   {
     id: 'falls-of-lora',
