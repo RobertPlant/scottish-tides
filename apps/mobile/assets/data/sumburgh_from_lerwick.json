@@ -1,0 +1,14 @@
+{
+  "name": "Sumburgh",
+  "based_on": "Lerwick",
+  "method": "tidetimes.org.uk Sumburgh vs its own Lerwick (UKHO-derived), applied to our gauge-fitted Lerwick: median time difference, least-squares height fit",
+  "hw_time_min": 6,
+  "lw_time_min": 0,
+  "height_scale": 1.007,
+  "height_offset_m": -0.315,
+  "note": "Height = offset + scale * Lerwick. tidetimes' Sumburgh (Grutness Voe). HW ~6 min after Lerwick, LW at the same time, scattering ~1 min. Separate HW and LW height maps, refitted to cross inside Lerwick's turns. Kayak-grade, not for navigation.",
+  "lw_height_scale": 0.785,
+  "lw_height_offset_m": 0.004,
+  "calibrated_from": "tidetimes.org.uk Sumburgh vs Lerwick, 2025-10-01 to 2026-12-31 (every 3 day(s), 593 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-30"
+}

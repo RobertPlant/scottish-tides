@@ -38,6 +38,9 @@ import anstrutherShift from '@/assets/data/anstruther_from_leith.json';
 import lossiemouthShift from '@/assets/data/lossiemouth_from_aberdeen.json';
 import stromnessShift from '@/assets/data/stromness_from_kinlochbervie.json';
 import kirkwallShift from '@/assets/data/kirkwall_from_aberdeen.json';
+import scallowayShift from '@/assets/data/scalloway_from_lerwick.json';
+import sumburghShift from '@/assets/data/sumburgh_from_lerwick.json';
+import midYellShift from '@/assets/data/mid_yell_from_lerwick.json';
 import ullapoolData from '@/assets/data/ullapool.json';
 import wickData from '@/assets/data/wick.json';
 import type { Shift, StationData } from '@/lib/tides';
@@ -397,6 +400,36 @@ export const STATIONS: Station[] = [
     lon: -2.96,
     data: aberdeenData as StationData,
     shift: kirkwallShift as Shift,
+  },
+  {
+    id: 'scalloway',
+    name: 'Scalloway',
+    subtitle: 'Shetland, west side, via Lerwick + offset',
+    region: 'Northern Isles',
+    lat: 60.1347,
+    lon: -1.2783,
+    data: lerwickData as StationData,
+    shift: scallowayShift as Shift,
+  },
+  {
+    id: 'sumburgh',
+    name: 'Sumburgh',
+    subtitle: 'Shetland, Grutness Voe, via Lerwick + offset',
+    region: 'Northern Isles',
+    lat: 59.879,
+    lon: -1.283,
+    data: lerwickData as StationData,
+    shift: sumburghShift as Shift,
+  },
+  {
+    id: 'mid-yell',
+    name: 'Mid Yell',
+    subtitle: 'Shetland, Yell, via Lerwick + offset',
+    region: 'Northern Isles',
+    lat: 60.6,
+    lon: -1.05,
+    data: lerwickData as StationData,
+    shift: midYellShift as Shift,
   },
 ];
 

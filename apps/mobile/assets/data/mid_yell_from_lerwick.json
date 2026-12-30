@@ -1,0 +1,12 @@
+{
+  "name": "Mid Yell",
+  "based_on": "Lerwick",
+  "method": "tidetimes.org.uk Mid Yell vs its own Lerwick (UKHO-derived), applied to our gauge-fitted Lerwick: median time difference, least-squares height fit",
+  "hw_time_min": -26,
+  "lw_time_min": -30,
+  "height_scale": 1.102,
+  "height_offset_m": 0.069,
+  "note": "Height = offset + scale * Lerwick. HW ~26 min and LW ~30 min before Lerwick, scattering ~2 min. One height map for HW and LW: separate ones came out all but the same line (~0.027 m scatter either way). Kayak-grade, not for navigation.",
+  "calibrated_from": "tidetimes.org.uk Mid Yell vs Lerwick, 2025-10-01 to 2026-12-31 (every 3 day(s), 583 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-30"
+}

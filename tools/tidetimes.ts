@@ -44,6 +44,9 @@ export const SLUGS: Record<string, string | null> = {
   lossiemouth: 'lossiemouth',
   stromness: 'stromness',
   kirkwall: 'kirkwall',
+  scalloway: 'scalloway',
+  sumburgh: 'sumburgh-grutness-voe',
+  'mid-yell': 'mid-yell',
 };
 
 const CACHE = path.join(import.meta.dirname, '.cache', 'tidetimes');
