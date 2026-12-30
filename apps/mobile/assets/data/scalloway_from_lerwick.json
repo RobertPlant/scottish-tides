@@ -1,0 +1,12 @@
+{
+  "name": "Scalloway",
+  "based_on": "Lerwick",
+  "method": "tidetimes.org.uk Scalloway vs its own Lerwick (UKHO-derived), applied to our gauge-fitted Lerwick: median time difference, least-squares height fit",
+  "hw_time_min": -110,
+  "lw_time_min": -110,
+  "height_scale": 0.728,
+  "height_offset_m": 0.053,
+  "note": "Height = offset + scale * Lerwick. HW and LW both 110 min before Lerwick, to the minute. One height map for HW and LW: separate ones cross outside Lerwick's turns, and made to cross inside they fit only ~0.005 m better. Kayak-grade, not for navigation.",
+  "calibrated_from": "tidetimes.org.uk Scalloway vs Lerwick, 2025-10-01 to 2026-12-31 (every 3 day(s), 593 events) via tools/calibrate-shift.ts",
+  "calibrated_on": "2026-12-30"
+}
