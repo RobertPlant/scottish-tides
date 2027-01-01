@@ -114,6 +114,34 @@ function hoursBetween(t0: Date, t: Date): number {
   return (t.getTime() - t0.getTime()) / HOUR_MS;
 }
 
+/**
+ * Build Slope Scan: a function giving the curve's slope one step further on from startH each call.
+ * It turns every wave by a fixed angle, which is much cheaper than a sine per wave per step.
+ */
+const buildSlopeScan = (terms: readonly Term[], startH: number, stepH: number): (() => number) => {
+  const waves = terms.map(({ H, f, speed, V0, u, phaseRad }) => {
+    const size = -speed * H * f;
+    const angle = speed * startH + (V0 + u) - phaseRad;
+    return {
+      sin: size * Math.sin(angle),
+      cos: size * Math.cos(angle),
+      stepSin: Math.sin(speed * stepH),
+      stepCos: Math.cos(speed * stepH),
+    };
+  });
+
+  return () => {
+    let slope = 0;
+    for (const wave of waves) {
+      const { sin, cos, stepSin, stepCos } = wave;
+      wave.sin = sin * stepCos + cos * stepSin;
+      wave.cos = cos * stepCos - sin * stepSin;
+      slope += wave.sin;
+    }
+    return slope;
+  };
+};
+
 export class Tide {
   private model: ConstituentJSON[];
 
@@ -227,10 +255,11 @@ export class Tide {
     const stepH = 1 / 6; // 10-minute scan for sign changes
     const events: TideEvent[] = [];
 
+    const nextSlope = buildSlopeScan(terms, startH, stepH);
     let prevH = startH;
     let prevS = slope(prevH);
     for (let h = startH + stepH; h <= endH; h += stepH) {
-      const s = slope(h);
+      const s = nextSlope();
       if (prevS === 0) {
         prevS = s === 0 ? 1e-12 : s;
       }
