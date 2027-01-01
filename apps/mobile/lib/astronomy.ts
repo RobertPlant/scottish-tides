@@ -2,6 +2,8 @@
 // moon phase. Independent of the tide engine. Accuracy is "good enough for
 // planning" (~1 min on sun times, phase to a few %), all computed on device.
 
+import { getAt } from '@/lib/get-at';
+
 const RAD = Math.PI / 180;
 const J2000 = 2451545.0;
 const OBLIQUITY = 23.4397; // mean obliquity of the ecliptic (deg)
@@ -87,6 +89,6 @@ export function moonInfo(date: Date): MoonInfo {
   const illumination = (1 - Math.cos(2 * Math.PI * phase)) / 2;
   // 8 named phases; the four cardinal ones occupy a narrow band around their point.
   const idx = Math.round(phase * 8) % 8;
-  const [name, emoji] = PHASE_NAMES[idx];
+  const [name, emoji] = getAt(PHASE_NAMES, idx);
   return { phase, illumination, name, emoji };
 }

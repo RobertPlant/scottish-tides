@@ -71,7 +71,7 @@ export interface Station {
   shift?: Shift;
 }
 
-export const STATIONS: Station[] = [
+export const STATIONS: [Station, ...Station[]] = [
   {
     id: 'millport',
     name: 'Millport',

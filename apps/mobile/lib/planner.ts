@@ -83,9 +83,7 @@ const clamp01 = (t: number) => Math.min(Math.max(t, 0), 1);
 export function coeffFill(t: number, scheme: Scheme): { bg: string } {
   const { lo, hi } = RAMP[scheme];
   const f = clamp01(t);
-  // Built as an explicit tuple: Array.prototype.map widens to number[], which
-  // then needed a double cast back to a 3-tuple to index safely.
-  const mix = (i: number) => Math.round(lo[i] + (hi[i] - lo[i]) * f);
-  const [r, g, b] = [mix(0), mix(1), mix(2)];
-  return { bg: `rgb(${r}, ${g}, ${b})` };
+  const mix = (from: number, to: number) => Math.round(from + (to - from) * f);
+
+  return { bg: `rgb(${mix(lo[0], hi[0])}, ${mix(lo[1], hi[1])}, ${mix(lo[2], hi[2])})` };
 }

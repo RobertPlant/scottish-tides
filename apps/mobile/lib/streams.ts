@@ -11,6 +11,7 @@
 // These races (Corryvreckan, Pentland Firth) can kill.
 
 import { ukEndOfDay } from '@/lib/datetime';
+import { getAt } from '@/lib/get-at';
 import { type Station, stationById } from '@/lib/stations';
 import { classifyDay } from '@/lib/tide-day';
 import { predictExtrema } from '@/lib/tides';
@@ -38,7 +39,7 @@ export interface Race {
   source: string;
 }
 
-export const RACES: Race[] = [
+export const RACES: [Race, ...Race[]] = [
   {
     id: 'pentland-firth',
     name: 'Pentland Firth',
@@ -311,11 +312,11 @@ export function predictStreamDay(race: Race, dayStart: Date): StreamDay {
     // sort, not toSorted - Hermes doesn't have it
     .sort((a, b) => a.t - b.t);
 
-  const segments: Segment[] = [];
-  for (let i = 0; i < slacks.length - 1; i++) {
-    const rising = slacks[i].afterLow; // LW-slack starts a rising segment
-    segments.push({ s0: slacks[i].t, s1: slacks[i + 1].t, flood: rising === floodFromLwToHw });
-  }
+  const segments: Segment[] = slacks.slice(1).map((end, offset) => {
+    const start = getAt(slacks, offset);
+
+    return { s0: start.t, s1: end.t, flood: start.afterLow === floodFromLwToHw }; // LW-slack starts a rising segment
+  });
 
   const rateAt = (t: number): number => {
     for (const seg of segments) {

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { ukDayStartFromYmd, ukEndOfDay, ymdAddDays, ymdInUk } from './datetime';
+import { getAt } from './get-at';
 import { STATIONS, stationById } from './stations';
 import { classifyTide, dayEvents, dayHeightSeries, dayRange, type TidalStats, tidalStats } from './tide-day';
 import { predictExtrema, type TideEvent } from './tides';
@@ -97,7 +98,7 @@ test("a secondary port's day holds exactly its own events", () => {
   // it and the 26th listed it first, out of order.
   const aug25 = dayEvents(oban, ukDayStartFromYmd('2026-08-25'));
   assert.equal(aug25.length, 4);
-  assert.equal(aug25[3].type, 'low');
+  assert.equal(aug25[3]?.type, 'low');
   for (const ymd of ['2026-08-25', '2026-08-26', '2026-08-27']) {
     for (const e of dayEvents(oban, ukDayStartFromYmd(ymd))) {
       assert.equal(ymdInUk(e.time), ymd);
@@ -129,8 +130,8 @@ test("a secondary port's curve spans its civil day", () => {
   // curve from 23:49 to 23:49, so that marker fell off the end.
   const dayStart = ukDayStartFromYmd('2026-01-03');
   const series = dayHeightSeries(oban, dayStart);
-  const first = series[0].time.getTime();
-  const last = series[series.length - 1].time.getTime();
+  const first = getAt(series, 0).time.getTime();
+  const last = getAt(series, -1).time.getTime();
   assert.equal(first, dayStart.getTime());
   assert.equal(last, ukEndOfDay(dayStart).getTime());
   for (const e of dayEvents(oban, dayStart)) {
@@ -145,8 +146,8 @@ test('Port Ellen days join up into one continuous run of events', () => {
   // 11 Feb started on a HW, losing the real 01:47 LW in between.
   const days = Array.from({ length: 90 }, (_, n) => ymdAddDays('2026-01-01', n));
   const perDay = days.flatMap(ymd => dayEvents(portEllen, ukDayStartFromYmd(ymd)));
-  const from = ukDayStartFromYmd(days[0]);
-  const to = ukEndOfDay(ukDayStartFromYmd(days[days.length - 1]));
+  const from = ukDayStartFromYmd(getAt(days, 0));
+  const to = ukEndOfDay(ukDayStartFromYmd(getAt(days, -1)));
   const continuous = predictExtrema(
     portEllen.data,
     new Date(from.getTime() - 86_400_000),
@@ -158,7 +159,7 @@ test('Port Ellen days join up into one continuous run of events', () => {
     continuous.map(event => event.type),
   );
   perDay.forEach((event, index) => {
-    const driftMs = Math.abs(event.time.getTime() - continuous[index].time.getTime());
+    const driftMs = Math.abs(event.time.getTime() - getAt(continuous, index).time.getTime());
     assert.ok(driftMs <= 5 * 60_000, `${event.type} ${event.time.toISOString()}`);
   });
 });

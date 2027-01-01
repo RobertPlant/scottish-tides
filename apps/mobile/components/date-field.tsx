@@ -19,8 +19,7 @@ export interface DateFieldProps {
 
 /** Local Date at noon for a YYYY-MM-DD (noon avoids any tz date-rollover). */
 function ymdToLocalNoon(ymd: string): Date {
-  const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(y, m - 1, d, 12, 0, 0);
+  return new Date(`${ymd}T12:00:00`);
 }
 
 function localToYmd(d: Date): string {

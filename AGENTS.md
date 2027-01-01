@@ -167,6 +167,8 @@ that path. Biome formats and checks from the root (`npm run check`, CI runs `bio
   sort's comparator keeps `(a, b)`, an unused value is `_`, a caught error `err` and an event `event`.
 - New helpers are arrow consts. Leave existing `function`s until you're changing them anyway.
 - A file reads in one order: imports, then types, then constants in `SCREAMING_CASE`, then functions.
+- `noUncheckedIndexedAccess` is on, so `list[0]` may be undefined. Where the item has to be there, `getAt(list, 0)`
+  (`lib/get-at.ts`, negative counts from the end) throws if it isn't. Never `!`.
 - No `as` in new code (`as const` is fine): narrow with a type predicate or a validator.
 - Comments are rare one-line notes on why, not paragraphs. History goes in the commit or PR. When you change
   code, trim the comments on it to that too. No banner comments, ticket references or naming the tool that wrote the

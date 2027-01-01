@@ -8,6 +8,7 @@ import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 import { usePalette } from '@/hooks/use-theme-color';
 import { CHART_PAD, chartFrame } from '@/lib/chart-frame';
 import { formatTime } from '@/lib/datetime';
+import { getAt } from '@/lib/get-at';
 import type { StreamSample } from '@/lib/streams';
 
 interface Props {
@@ -36,12 +37,12 @@ const buildLobePath = (
 ) => {
   const edges = points.map(point => `L ${point.x.toFixed(1)} ${getY(clampRate(point.rate)).toFixed(1)}`).join(' ');
 
-  return `M ${points[0].x.toFixed(1)} ${zeroY} ${edges} L ${points[points.length - 1].x.toFixed(1)} ${zeroY} Z`;
+  return `M ${getAt(points, 0).x.toFixed(1)} ${zeroY} ${edges} L ${getAt(points, -1).x.toFixed(1)} ${zeroY} Z`;
 };
 
 const buildStreamGeometry = (samples: StreamSample[], width: number, height: number, now?: Date) => {
-  const t0 = samples[0].time.getTime();
-  const t1 = samples[samples.length - 1].time.getTime();
+  const t0 = getAt(samples, 0).time.getTime();
+  const t1 = getAt(samples, -1).time.getTime();
   const maxRate = Math.max(...samples.map(sample => Math.abs(sample.rate)), 0.5) * 1.1;
   const { plotH, x, hourTicks, nowX } = chartFrame(width, { t0, t1, height, now });
   const zeroY = PAD_TOP + plotH / 2;

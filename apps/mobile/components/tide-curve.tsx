@@ -13,6 +13,7 @@ import { usePalette } from '@/hooks/use-theme-color';
 import type { SunTimes } from '@/lib/astronomy';
 import { CHART_PAD, chartFrame } from '@/lib/chart-frame';
 import { formatTime } from '@/lib/datetime';
+import { getAt } from '@/lib/get-at';
 import { type CurveSample, getDaylight, getHeightAxis, mergeCurvePoints, sampleCurveAt } from '@/lib/tide-chart';
 import type { TideEvent } from '@/lib/tides';
 
@@ -37,8 +38,8 @@ const DAY_FILL = '#ffcf4d'; // warm gold, theme-agnostic
 const DAY_EDGE = '#e0a020'; // deeper gold for the dawn/dusk lines
 
 const buildTideGeometry = ({ series, events, now, height, sun }: Props, width: number) => {
-  const t0 = series[0].time.getTime();
-  const t1 = series[series.length - 1].time.getTime();
+  const t0 = getAt(series, 0).time.getTime();
+  const t1 = getAt(series, -1).time.getTime();
   const merged = mergeCurvePoints(series, events, t0, t1);
   const axis = getHeightAxis(merged);
   const frame = chartFrame(width, { t0, t1, height, now });
