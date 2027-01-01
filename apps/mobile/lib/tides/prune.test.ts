@@ -8,6 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { getAt } from '../get-at';
 import { predictExtrema, type StationData, Tide } from './index';
 
 const dataDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'data');
@@ -26,15 +27,14 @@ test('Port Ellen: sub-5cm wiggles are pruned, leaving a sensible day', () => {
 
   // Events must alternate high/low and every interior extremum clears the
   // prominence threshold.
-  for (let i = 1; i < pruned.length; i++) {
-    assert.notEqual(pruned[i].type, pruned[i - 1].type, 'events must alternate H/L');
+  for (const [offset, event] of pruned.slice(1).entries()) {
+    assert.notEqual(event.type, getAt(pruned, offset).type, 'events must alternate H/L');
   }
-  for (let i = 1; i < pruned.length - 1; i++) {
-    const prom = Math.min(
-      Math.abs(pruned[i].height - pruned[i - 1].height),
-      Math.abs(pruned[i].height - pruned[i + 1].height),
-    );
-    assert.ok(prom >= PROM, `extremum ${i} prominence ${prom.toFixed(3)} < ${PROM}`);
+  for (const [offset, { time, height }] of pruned.slice(1, -1).entries()) {
+    const before = getAt(pruned, offset);
+    const after = getAt(pruned, offset + 2);
+    const prominence = Math.min(Math.abs(height - before.height), Math.abs(height - after.height));
+    assert.ok(prominence >= PROM, `${time.toISOString()} prominence ${prominence.toFixed(3)} < ${PROM}`);
   }
 });
 

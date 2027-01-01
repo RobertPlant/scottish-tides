@@ -24,13 +24,15 @@ test('high and low waters each take their own height map', () => {
     SPLIT,
   );
 
-  assert.equal(high.height, 5);
+  assert.ok(low);
+  assert.equal(high?.height, 5);
   assert.ok(Math.abs(low.height - 1) < 1e-12);
 });
 
 test('a shift without an lw_ pair maps low waters like high waters', () => {
   const [low] = applyShift([{ time: T0, height: 1, type: 'low' }], SINGLE);
 
+  assert.ok(low);
   assert.ok(Math.abs(low.height - 1) < 1e-12);
 });
 

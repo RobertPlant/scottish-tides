@@ -10,6 +10,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { getAt } from '../get-at';
 import { Tide } from './predict';
 import type { StationData, TideEvent } from './predict';
 
@@ -52,10 +53,7 @@ for (const w of reference.windows) {
   test(`hourly heights match pytides - ${label}`, () => {
     const times = Array.from({ length: w.spanHours + 1 }, (_, hour) => new Date(t0.getTime() + hour * 3600_000));
     const heights = tide.heightsAt(times);
-    let maxErr = 0;
-    for (let i = 0; i < heights.length; i++) {
-      maxErr = Math.max(maxErr, Math.abs(heights[i] - w.hourly[i]));
-    }
+    const maxErr = Math.max(...heights.map((height, hour) => Math.abs(height - getAt(w.hourly, hour))));
     assert.ok(maxErr <= HEIGHT_TOL_M, `max hourly height error ${maxErr.toFixed(4)} m exceeds ${HEIGHT_TOL_M} m`);
   });
 

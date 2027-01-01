@@ -6,49 +6,49 @@
 // with the astronomical values / speeds. Compound constituents are linear
 // combinations of base members.
 
+import { getAt } from '../get-at';
 import type { Astro } from './astro';
 import * as nc from './nodal';
 
-const XDO_INT: Record<string, number> = {
-  A: 1,
-  B: 2,
-  C: 3,
-  D: 4,
-  E: 5,
-  F: 6,
-  G: 7,
-  H: 8,
-  I: 9,
-  J: 10,
-  K: 11,
-  L: 12,
-  M: 13,
-  N: 14,
-  O: 15,
-  P: 16,
-  Q: 17,
-  R: -8,
-  S: -7,
-  T: -6,
-  U: -5,
-  V: -4,
-  W: -3,
-  X: -2,
-  Y: -1,
-  Z: 0,
+const XDO_INT = new Map([
+  ['A', 1],
+  ['B', 2],
+  ['C', 3],
+  ['D', 4],
+  ['E', 5],
+  ['F', 6],
+  ['G', 7],
+  ['H', 8],
+  ['I', 9],
+  ['J', 10],
+  ['K', 11],
+  ['L', 12],
+  ['M', 13],
+  ['N', 14],
+  ['O', 15],
+  ['P', 16],
+  ['Q', 17],
+  ['R', -8],
+  ['S', -7],
+  ['T', -6],
+  ['U', -5],
+  ['V', -4],
+  ['W', -3],
+  ['X', -2],
+  ['Y', -1],
+  ['Z', 0],
+]);
+
+const readXdoLetter = (letter: string): number => {
+  const coefficient = XDO_INT.get(letter);
+  if (coefficient === undefined) {
+    throw new Error(`Unknown XDO letter: ${letter}`);
+  }
+
+  return coefficient;
 };
 
-const LETTERS = /[A-Za-z]/;
-
-function xdoToCoefficients(xdo: string): number[] {
-  const out: number[] = [];
-  for (const ch of xdo) {
-    if (LETTERS.test(ch)) {
-      out.push(XDO_INT[ch.toUpperCase()]);
-    }
-  }
-  return out;
-}
+const parseXdo = (xdo: string): number[] => Array.from(xdo.replace(/ /g, ''), readXdoLetter);
 
 // The seven astronomical arguments a constituent's coefficients multiply, in
 // pytides order: [T+h-s, s, h, p, N, pp, 90].
@@ -57,28 +57,14 @@ function astroValues(a: Astro): number[] {
 }
 
 function astroSpeeds(a: Astro): number[] {
-  return [
-    a['T+h-s'].speed ?? 0,
-    a.s.speed ?? 0,
-    a.h.speed ?? 0,
-    a.p.speed ?? 0,
-    a.N.speed ?? 0,
-    a.pp.speed ?? 0,
-    a['90'].speed ?? 0,
-  ];
+  return [a['T+h-s'].speed, a.s.speed, a.h.speed, a.p.speed, a.N.speed, a.pp.speed, a['90'].speed];
 }
 
-function dot(a: number[], b: number[]): number {
-  let s = 0;
-  for (let i = 0; i < a.length; i++) {
-    s += a[i] * b[i];
-  }
-  return s;
-}
+const dotProduct = (coefficients: readonly number[], values: readonly number[]): number =>
+  coefficients.reduce((sum, coefficient, position) => sum + coefficient * getAt(values, position), 0);
 
 export interface Constituent {
   name: string;
-  coefficients: number[];
   V(a: Astro): number;
   speed(a: Astro): number;
   u(a: Astro): number;
@@ -98,16 +84,16 @@ class BaseConstituent implements Constituent {
     fFn: (a: Astro) => number = nc.f_unity,
   ) {
     this.name = name;
-    this.coefficients = xdoToCoefficients(xdo);
+    this.coefficients = parseXdo(xdo);
     this.uFn = uFn;
     this.fFn = fFn;
   }
 
   V(a: Astro): number {
-    return dot(this.coefficients, astroValues(a));
+    return dotProduct(this.coefficients, astroValues(a));
   }
   speed(a: Astro): number {
-    return dot(this.coefficients, astroSpeeds(a));
+    return dotProduct(this.coefficients, astroSpeeds(a));
   }
   u(a: Astro): number {
     return this.uFn(a);
@@ -120,19 +106,10 @@ class BaseConstituent implements Constituent {
 class CompoundConstituent implements Constituent {
   name: string;
   members: [Constituent, number][];
-  coefficients: number[];
 
   constructor(name: string, members: [Constituent, number][]) {
     this.name = name;
     this.members = members;
-    // coefficients = Σ member.coefficients * n
-    const len = members[0][0].coefficients.length;
-    this.coefficients = new Array(len).fill(0);
-    for (const [c, n] of members) {
-      for (let i = 0; i < len; i++) {
-        this.coefficients[i] += c.coefficients[i] * n;
-      }
-    }
   }
 
   V(a: Astro): number {
