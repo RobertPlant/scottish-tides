@@ -65,14 +65,6 @@ function ukOffsetMs(instant: Date): number {
   return asUtc - instant.getTime();
 }
 
-/** The absolute instant of UK civil midnight for a y/m/d. UK midnight is always
- *  ≥1 h from a DST change, so the offset at "wall-midnight as UTC" is the
- *  offset that applies at the true midnight. */
-function ukMidnight(y: number, m: number, day: number): Date {
-  const wallAsUtc = Date.UTC(y, m - 1, day, 0, 0, 0);
-  return new Date(wallAsUtc - ukOffsetMs(new Date(wallAsUtc)));
-}
-
 /** The civil midnight that *ends* the UK day starting at `dayStart`. Not
  *  `+24 h`: the BST transitions make two days a year 23 and 25 hours long, and
  *  a fixed 24 h window then runs an hour into the next day (duplicating its
@@ -114,10 +106,12 @@ export function parseYmd(value: string | undefined): string | undefined {
 }
 
 /** The UK civil-midnight instant for a YYYY-MM-DD calendar date. */
-export function ukDayStartFromYmd(ymd: string): Date {
-  const [y, m, day] = ymd.split('-').map(Number);
-  return ukMidnight(y, m, day);
-}
+export const ukDayStartFromYmd = (ymd: string): Date => {
+  const wallMidnight = new Date(`${ymd}T00:00:00Z`);
+
+  // UK midnight is never within an hour of a DST change, so this offset holds at the true midnight too
+  return new Date(wallMidnight.getTime() - ukOffsetMs(wallMidnight));
+};
 
 /** "in 2h 14m" / "2h 14m ago" relative to now. */
 export function formatRelative(target: Date, now: Date = new Date()): string {

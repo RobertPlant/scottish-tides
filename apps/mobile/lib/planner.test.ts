@@ -18,23 +18,23 @@ test('daysInMonth handles month lengths and leap Februaries', () => {
 test('monthDays returns every day in order with correct fields', () => {
   const days = monthDays(station, 2026, 7);
   assert.equal(days.length, 31);
-  assert.equal(days[0].ymd, '2026-07-01');
-  assert.equal(days[30].ymd, '2026-07-31');
+  assert.equal(days[0]?.ymd, '2026-07-01');
+  assert.equal(days[30]?.ymd, '2026-07-31');
   assert.deepEqual(
     days.map(d => d.day),
     Array.from({ length: 31 }, (_, dayIndex) => dayIndex + 1),
   );
   // 2026-07-01 is a Wednesday → Monday-first index 2, not a weekend.
-  assert.equal(days[0].weekday, 2);
-  assert.equal(days[0].isWeekend, false);
+  assert.equal(days[0]?.weekday, 2);
+  assert.equal(days[0]?.isWeekend, false);
   // 2026-07-04 is a Saturday, 05 a Sunday.
-  assert.equal(days[3].weekday, 5);
-  assert.equal(days[3].isWeekend, true);
-  assert.equal(days[4].weekday, 6);
-  assert.equal(days[4].isWeekend, true);
+  assert.equal(days[3]?.weekday, 5);
+  assert.equal(days[3]?.isWeekend, true);
+  assert.equal(days[4]?.weekday, 6);
+  assert.equal(days[4]?.isWeekend, true);
   // 2026-07-06 is a Monday again.
-  assert.equal(days[5].weekday, 0);
-  assert.equal(days[5].isWeekend, false);
+  assert.equal(days[5]?.weekday, 0);
+  assert.equal(days[5]?.isWeekend, false);
 });
 
 test('yearMonths covers all twelve months with correct day counts', () => {
@@ -44,9 +44,9 @@ test('yearMonths covers all twelve months with correct day counts', () => {
     months.map(m => m.month),
     Array.from({ length: 12 }, (_, monthIndex) => monthIndex + 1),
   );
-  assert.equal(months[1].days.length, 29); // Feb 2024
-  assert.equal(months[0].days.length, 31);
-  assert.equal(months[3].days.length, 30);
+  assert.equal(months[1]?.days.length, 29); // Feb 2024
+  assert.equal(months[0]?.days.length, 31);
+  assert.equal(months[3]?.days.length, 30);
 });
 
 test('coeffFill ramps neaps→springs', () => {

@@ -224,13 +224,7 @@ const useCoastPaths = (width: number, colors: MapColors) => {
     const height = width * ASPECT;
     // Keyed by first vertex - a build-time constant, so each ring's start point is a stable identity.
     return COAST.map(ring => (
-      <Path
-        key={`${ring[0][0]},${ring[0][1]}`}
-        d={buildRingPath(ring, width, height)}
-        fill={land}
-        stroke={coast}
-        strokeWidth={0.5}
-      />
+      <Path key={String(ring[0])} d={buildRingPath(ring, width, height)} fill={land} stroke={coast} strokeWidth={0.5} />
     ));
   }, [width, land, coast]);
 };

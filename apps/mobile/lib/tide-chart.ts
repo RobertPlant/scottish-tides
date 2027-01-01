@@ -2,6 +2,7 @@
 // axis, the daylight band and the level at any moment.
 
 import type { SunTimes } from '@/lib/astronomy';
+import { getAt } from '@/lib/get-at';
 import type { TideEvent } from '@/lib/tides';
 
 type CurvePoint = { t: number; h: number };
@@ -110,10 +111,10 @@ export const getDaylight = (sun: SunTimes | undefined, t0: number, t1: number, x
 export const sampleCurveAt = (points: readonly CurvePoint[], time: number): CurveSample => {
   const segment = points
     .slice(1)
-    .map((after, offset) => ({ before: points[offset], after }))
+    .map((after, offset) => ({ before: getAt(points, offset), after }))
     .find(({ after }) => after.t >= time);
   if (!segment) {
-    return { h: points[points.length - 1].h, rising: false };
+    return { h: getAt(points, -1).h, rising: false };
   }
 
   const { before, after } = segment;

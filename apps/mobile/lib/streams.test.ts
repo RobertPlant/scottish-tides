@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { ukDayStartFromYmd, ukEndOfDay, ymdAddDays } from './datetime';
+import { getAt } from './get-at';
 import { stationById } from './stations';
 import { getReferenceStation, predictStreamDay, RACES, raceById } from './streams';
 import { predictExtrema } from './tides';
@@ -145,8 +146,8 @@ test('gate race: samples cover the day and never exceed the peak', () => {
     assert.ok(Math.abs(s.rate) <= day.peakRate + 1e-9);
   }
   // slacks are chronological.
-  for (let i = 1; i < day.slacks.length; i++) {
-    assert.ok(day.slacks[i].getTime() >= day.slacks[i - 1].getTime());
+  for (const [offset, slack] of day.slacks.slice(1).entries()) {
+    assert.ok(slack.getTime() >= getAt(day.slacks, offset).getTime());
   }
 });
 
@@ -198,7 +199,7 @@ test('Falls of Lora: peaks run flood, ebb, flood across midnight with no day-edg
 
   const ymds = Array.from({ length: 60 }, (_, offset) => ymdAddDays('2026-01-01', offset));
   const peaks = ymds.flatMap(ymd => predictStreamDay(race, ukDayStartFromYmd(ymd)).peaks);
-  const repeats = peaks.slice(1).filter((peak, index) => Math.sign(peak.rate) === Math.sign(peaks[index].rate));
+  const repeats = peaks.slice(1).filter((peak, index) => Math.sign(peak.rate) === Math.sign(getAt(peaks, index).rate));
 
   assert.deepEqual(
     repeats.map(peak => peak.time.toISOString()),
