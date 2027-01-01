@@ -2,6 +2,7 @@
 // water. Mirrors pytides2 tide.py `at()` and `extrema()` closely enough to match
 // scripts/tides.py to < 2 min / < 0.03 m (see predict.test.ts).
 
+import { getAt } from '../get-at';
 import { astro, d2r, mod360 } from './astro';
 import { type Constituent, NAME2CONST } from './constituents';
 
@@ -103,6 +104,12 @@ interface Prepared {
   V0: number; // rad, at t0
 }
 
+/** A prepared constituent with its node factors u (rad) and f at one instant. */
+interface Term extends Prepared {
+  u: number;
+  f: number;
+}
+
 function hoursBetween(t0: Date, t: Date): number {
   return (t.getTime() - t0.getTime()) / HOUR_MS;
 }
@@ -141,12 +148,13 @@ export class Tide {
     });
   }
 
-  /** Node factors u (rad) and f for each constituent at a given instant. */
-  private nodeFactors(prep: Prepared[], t: Date): { u: number; f: number }[] {
+  /** Each constituent with its node factors at a given instant. */
+  private buildTerms(prep: readonly Prepared[], t: Date): Term[] {
     const a = astro(t);
-    return prep.map(p => ({
-      u: d2r * mod360(p.constituent.u(a)),
-      f: p.constituent.f(a),
+    return prep.map(prepared => ({
+      ...prepared,
+      u: d2r * mod360(prepared.constituent.u(a)),
+      f: prepared.constituent.f(a),
     }));
   }
 
@@ -156,38 +164,36 @@ export class Tide {
    * 240-hour partition, evaluated at the partition midpoint.
    */
   heightsAt(times: Date[]): number[] {
-    if (times.length === 0) {
+    const [t0] = times;
+    if (!t0) {
       return [];
     }
-    const t0 = times[0];
+
     const prep = this.prepare(t0);
 
-    // Group sample indices by 240h partition from t0.
-    const blocks = new Map<number, number[]>();
-    const hours = times.map(t => hoursBetween(t0, t));
-    hours.forEach((h, idx) => {
-      const block = Math.floor(h / PARTITION_H);
-      const list = blocks.get(block);
-      if (list) {
-        list.push(idx);
+    // Group samples by 240h partition from t0.
+    const blocks = new Map<number, { hour: number; position: number }[]>();
+    times.forEach((time, position) => {
+      const hour = hoursBetween(t0, time);
+      const block = Math.floor(hour / PARTITION_H);
+      const samples = blocks.get(block);
+      if (samples) {
+        samples.push({ hour, position });
       } else {
-        blocks.set(block, [idx]);
+        blocks.set(block, [{ hour, position }]);
       }
     });
 
     const out = new Array<number>(times.length).fill(0);
-    for (const [block, indices] of blocks) {
+    for (const [block, samples] of blocks) {
       const midpoint = new Date(t0.getTime() + (block + 0.5) * PARTITION_H * HOUR_MS);
-      const nf = this.nodeFactors(prep, midpoint);
-      for (const idx of indices) {
-        const h = hours[idx];
+      const terms = this.buildTerms(prep, midpoint);
+      for (const { hour, position } of samples) {
         let sum = 0;
-        for (let k = 0; k < prep.length; k++) {
-          const p = prep[k];
-          const { u, f } = nf[k];
-          sum += p.H * f * Math.cos(p.speed * h + (p.V0 + u) - p.phaseRad);
+        for (const { H, f, speed, V0, u, phaseRad } of terms) {
+          sum += H * f * Math.cos(speed * hour + (V0 + u) - phaseRad);
         }
-        out[idx] = sum;
+        out[position] = sum;
       }
     }
     return out;
@@ -195,7 +201,7 @@ export class Tide {
 
   /** Convenience: height at a single instant. */
   heightAt(t: Date): number {
-    return this.heightsAt([t])[0];
+    return getAt(this.heightsAt([t]), 0);
   }
 
   /**
@@ -204,16 +210,14 @@ export class Tide {
    * height is taken from `heightsAt` so it matches the height curve exactly.
    */
   extrema(t0: Date, t1: Date, padHours = 2): TideEvent[] {
-    const prep = this.prepare(t0);
     const midpoint = new Date((t0.getTime() + t1.getTime()) / 2);
-    const nf = this.nodeFactors(prep, midpoint);
+    const terms = this.buildTerms(this.prepare(t0), midpoint);
 
     // Derivative of height wrt hours-from-t0 (per hour).
     const slope = (h: number): number => {
       let s = 0;
-      for (let k = 0; k < prep.length; k++) {
-        const p = prep[k];
-        s += -p.speed * p.H * nf[k].f * Math.sin(p.speed * h + (p.V0 + nf[k].u) - p.phaseRad);
+      for (const { H, f, speed, V0, u, phaseRad } of terms) {
+        s += -speed * H * f * Math.sin(speed * h + (V0 + u) - phaseRad);
       }
       return s;
     };

@@ -5,10 +5,13 @@
 // two stay numerically identical - see lib/tides/*.test.ts for the parity gate.
 //
 // All angles are in degrees unless noted. `value` is the angle at time t;
-// `speed` is its time-derivative in degrees/hour (null where unused).
+// `speed` is its time-derivative in degrees/hour.
 
-type AstroParam = { value: number; speed: number | null };
-export type Astro = Record<string, AstroParam>;
+type MovingParam = { value: number; speed: number };
+type DerivedParam = { value: number };
+
+export type Astro = Record<'s' | 'h' | 'p' | 'N' | 'pp' | '90' | 'omega' | 'i' | 'T+h-s', MovingParam> &
+  Record<'I' | 'xi' | 'nu' | 'nup' | 'nupp' | 'P', DerivedParam>;
 
 const d2r = Math.PI / 180.0;
 const r2d = 180.0 / Math.PI;
@@ -20,21 +23,11 @@ function s2d(degrees: number, arcmins = 0, arcsecs = 0, mas = 0, muas = 0): numb
   return degrees + arcmins / 60.0 + arcsecs / (60.0 * 60.0) + mas / (60.0 * 60.0 * 1e3) + muas / (60.0 * 60.0 * 1e6);
 }
 
-function polynomial(coefficients: number[], argument: number): number {
-  let sum = 0;
-  for (let i = 0; i < coefficients.length; i++) {
-    sum += coefficients[i] * argument ** i;
-  }
-  return sum;
-}
+const evaluatePolynomial = (coefficients: readonly number[], argument: number): number =>
+  coefficients.reduce((sum, coefficient, power) => sum + coefficient * argument ** power, 0);
 
-function dPolynomial(coefficients: number[], argument: number): number {
-  let sum = 0;
-  for (let i = 0; i < coefficients.length; i++) {
-    sum += coefficients[i] * i * argument ** (i - 1);
-  }
-  return sum;
-}
+const evaluateDerivative = (coefficients: readonly number[], argument: number): number =>
+  coefficients.reduce((sum, coefficient, power) => sum + coefficient * power * argument ** (power - 1), 0);
 
 /** Julian Date from a UTC instant (pytides uses naive-UTC datetime fields). */
 function JD(t: Date): number {
@@ -140,53 +133,42 @@ function _nupp(N: number, i: number, omega: number): number {
 
 const dT_dHour = 1 / (24 * 365.25 * 100);
 
+const getMovingParam = (coefficients: readonly number[], centuries: number): MovingParam => ({
+  value: mod360(evaluatePolynomial(coefficients, centuries)),
+  speed: evaluateDerivative(coefficients, centuries) * dT_dHour,
+});
+
 /** Compute all astronomical parameters at instant `t`. */
-export function astro(t: Date): Astro {
-  const a: Astro = {};
-  const tt = T(t);
-
-  const polynomials: Record<string, number[]> = {
-    s: lunarLongitudeCoefficients,
-    h: solarLongitudeCoefficients,
-    p: lunarPerigeeCoefficients,
-    N: lunarNodeCoefficients,
-    pp: solarPerigeeCoefficients,
-    '90': [90.0],
-    omega: terrestrialObliquityCoefficients,
-    i: lunarInclinationCoefficients,
-  };
-
-  for (const name of Object.keys(polynomials)) {
-    const coefficients = polynomials[name];
-    a[name] = {
-      value: mod360(polynomial(coefficients, tt)),
-      speed: dPolynomial(coefficients, tt) * dT_dHour,
-    };
-  }
-
-  const N = a.N.value;
-  const iVal = a.i.value;
-  const omega = a.omega.value;
-  const geometry: Record<string, (n: number, i: number, o: number) => number> = {
-    I: _I,
-    xi: _xi,
-    nu: _nu,
-    nup: _nup,
-    nupp: _nupp,
-  };
-  for (const name of Object.keys(geometry)) {
-    a[name] = { value: mod360(geometry[name](N, iVal, omega)), speed: null };
-  }
-
+export const astro = (t: Date): Astro => {
+  const centuries = T(t);
+  const s = getMovingParam(lunarLongitudeCoefficients, centuries);
+  const h = getMovingParam(solarLongitudeCoefficients, centuries);
+  const p = getMovingParam(lunarPerigeeCoefficients, centuries);
+  const N = getMovingParam(lunarNodeCoefficients, centuries);
+  const pp = getMovingParam(solarPerigeeCoefficients, centuries);
+  const omega = getMovingParam(terrestrialObliquityCoefficients, centuries);
+  const i = getMovingParam(lunarInclinationCoefficients, centuries);
+  const xi = { value: mod360(_xi(N.value, i.value, omega.value)) };
   const jd = JD(t);
-  const hour: AstroParam = { value: (jd - Math.floor(jd)) * 360.0, speed: 15.0 };
-  a['T+h-s'] = {
-    value: hour.value + a.h.value - a.s.value,
-    speed: (hour.speed ?? 0) + (a.h.speed ?? 0) - (a.s.speed ?? 0),
-  };
-  a.P = { value: mod360(a.p.value - a.xi.value), speed: null };
+  const hour = { value: (jd - Math.floor(jd)) * 360.0, speed: 15.0 };
 
-  return a;
-}
+  return {
+    s,
+    h,
+    p,
+    N,
+    pp,
+    '90': getMovingParam([90.0], centuries),
+    omega,
+    i,
+    I: { value: mod360(_I(N.value, i.value, omega.value)) },
+    xi,
+    nu: { value: mod360(_nu(N.value, i.value, omega.value)) },
+    nup: { value: mod360(_nup(N.value, i.value, omega.value)) },
+    nupp: { value: mod360(_nupp(N.value, i.value, omega.value)) },
+    'T+h-s': { value: hour.value + h.value - s.value, speed: hour.speed + h.speed - s.speed },
+    P: { value: mod360(p.value - xi.value) },
+  };
+};
 
 export { d2r, r2d, mod360 };

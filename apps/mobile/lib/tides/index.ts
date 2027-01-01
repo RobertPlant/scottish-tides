@@ -5,6 +5,7 @@
 // water level at any instant and the high/low waters between two instants,
 // entirely on-device. See README and AGENTS.md.
 
+import { getAt } from '../get-at';
 import { applyShift, type Shift, type StationData, Tide, type TideEvent } from './predict';
 
 export {
@@ -43,7 +44,8 @@ function pruneMinorExtrema(events: TideEvent[], minProminenceM: number): TideEve
     let minIdx = -1;
     let minProm = Infinity;
     for (let i = 1; i < evs.length - 1; i++) {
-      const prom = Math.min(Math.abs(evs[i].height - evs[i - 1].height), Math.abs(evs[i].height - evs[i + 1].height));
+      const { height } = getAt(evs, i);
+      const prom = Math.min(Math.abs(height - getAt(evs, i - 1).height), Math.abs(height - getAt(evs, i + 1).height));
       if (prom < minProm) {
         minProm = prom;
         minIdx = i;
@@ -137,5 +139,5 @@ export function heightSeries(data: StationData, from: Date, to: Date): { time: D
     times.push(new Date(t));
   }
   const heights = tide.heightsAt(times);
-  return times.map((time, i) => ({ time, height: heights[i] }));
+  return times.map((time, position) => ({ time, height: getAt(heights, position) }));
 }
